@@ -1,125 +1,239 @@
 # CHAoS OS
 
-CHAoS OS is my personal website, built as a small interactive desktop environment instead of a conventional set of web pages. It takes cues from late-90s operating systems and command-line tools, then gives them a look and personality of their own.
+My personal website, disguised as a late-90s operating system.
 
-Open it at **[chaos-os.pages.dev](https://chaos-os.pages.dev/)**.
+CHAoS OS is where I keep my applications, game projects, cybersecurity work, and a few things that do not belong in a normal website. You browse folders, open terminals, move windows around, and occasionally annoy a phone. The Win98-inspired desktop is the website, not a loading screen before it.
 
-## What You Can Explore
+**[Open CHAoS OS](https://chaos-os.pages.dev/)**
 
-- **Desktop:** A responsive desktop with movable windows, a taskbar, system tray, phone interactions, and hidden details to discover.
-- **Applications:** A folder-based explorer for browsing software projects and opening their details.
-- **Arcade:** A separate game-development and interactive experience area.
-- **Shell:** A command-driven terminal with cybersecurity and networking projects, command responses, and terminal-style project windows.
-- **About Me and My Socials:** Background information, a CV download, and links to find me elsewhere.
-- **Control Desk:** A private content editor for managing supported website sections, project details, and uploaded media.
+## Contents
 
-The desktop, window behavior, and retro visual language are part of the experience. The layout adapts for touch screens and smaller devices while keeping the phone and its message bubble available.
+- [Inside the website](#inside-the-website)
+- [Preview](#preview)
+- [Built with](#built-with)
+- [Local setup](#local-setup)
+- [Configuration](#configuration)
+- [Content and backups](#content-and-backups)
+- [Project structure](#project-structure)
+- [Checks and development](#checks-and-development)
+- [Cloudflare deployment](#cloudflare-deployment)
+- [Contributing](#contributing)
+- [Ownership](#ownership)
 
-## Easter Eggs
+## Inside the Website
 
-There are a few secrets tucked around the desktop for curious visitors:
+| Area | What is there |
+| --- | --- |
+| Desktop | Draggable windows, minimize and restore, CRT opening/closing animations, a taskbar, system tray, and system status. |
+| Applications | A category-based folder explorer with project details, technology lists, and previews. |
+| Arcade | A cabinet-style browser for games and interactive projects, with an XR Lab and a working control deck. |
+| Shell | A command-driven terminal for cybersecurity and networking projects. Project details open as desktop windows. |
+| About Me / My Socials | Background information, the CV download, and contact links. |
+| Control Desk | The owner's full-screen content editor, with category/project management, media uploads, and manual JSON backups. |
 
-- Click the **CHAoS OS** taskbar label three times to trigger a short reveal.
-- Try the small blank area just above the taskbar label a few times. There is something hiding there.
-- Enter the classic Konami Code on the desktop for an arcade-themed response.
-- Visit the desktop late at night for a different message.
-- Tap the phone or the security icon in the system tray more than once; they have responses of their own.
-- In **Shell**, type `EGGS` to see the public hidden-command hints. Commands include `WAKEUP`, `SAMURAI`, `PANTHEON`, `GHOST`, `RUNNER`, `GLITCH`, and `KONAMI`.
+The phone reacts to what you do. Its messages have priorities so idle chatter does not interrupt an action. It stays available on smaller screens, while windows, navigation, and controls rearrange around the same retro design.
 
-Some of these are easier to find than others. The private administrator entry details are intentionally not documented here.
+### A Few Things to Discover
 
-## Technology
+Try `EGGS` in Shell for the public command hints. Wakeup, Samurai, Pantheon, Runner, and Glitch each have their own interaction, rather than sharing one reskinned dialog.
 
-- React 19
-- Vite 7
-- JavaScript and CSS
-- Cloudflare Pages Functions and D1 for hosted content editing
-- Cloudflare R2 for Control Desk uploads
-- Cloudflare Pages for the public frontend
+There are also surprises around the taskbar, a silent pixel duck with questionable manners, and discoveries inside the Arcade cabinet. The classic Konami sequence works on Desktop and in Arcade. Touch users have an **A A B B** hint on the Arcade control deck.
 
-## Run Locally
+Some effects remain until reload; other encounters have their own restore or reboot action. The apparent crashes, file deletion, and hungry-duck damage are simulated. They do not delete website files or change saved content.
 
-You’ll need a recent Node.js LTS release and npm.
+Not every hidden detail is documented here.
+
+## Preview
+
+Captured from the current local production build using its bundled content. These are real interface screenshots, not mockups; live content may differ.
+
+![CHAoS OS desktop with About Me and Applications Explorer windows, system status, taskbar, and phone](docs/screenshots/desktop.png)
+
+<details>
+<summary>Arcade on a small screen</summary>
+
+<img src="docs/screenshots/mobile-arcade.png" width="390" alt="Mobile Arcade cabinet with compact control deck and the phone beside its message bubble">
+
+</details>
+
+## Built With
+
+| Technology | Role |
+| --- | --- |
+| React 19.2 | Components, state, desktop windows, and interactions. |
+| Vite 7 | Local development, lazy-loaded chunks, and production builds. |
+| JavaScript / JSX and CSS | The interface, pixel graphics, responsive layout, and effects. |
+| Cloudflare Pages and Pages Functions | Static hosting and same-origin content, session, and upload APIs. |
+| Cloudflare D1 | Published website content. |
+| Cloudflare R2 | Uploaded CVs, icons, images, and other supported media. |
+| Node.js test runner / ESLint | Regression tests and source checks. |
+| GitHub Actions | Test, lint, and build checks on pushes and pull requests. |
+
+There is no client-side database SDK, terminal framework, or runtime ASCII-conversion dependency. The experience visuals use existing GIFs and lightweight browser/CSS effects.
+
+## Local Setup
+
+Use **Node.js 22.12 or newer**, npm, and Git. The exact dependency versions are recorded in `package-lock.json`.
 
 ```bash
 git clone https://github.com/SuCH-CHAoS/CHAoS-OS.git
 cd CHAoS-OS
-npm install
-```
-
-For frontend-only work, the site can run with its bundled fallback content:
-
-```bash
+npm ci
 npm run dev
 ```
 
-Create a `.env.local` file from `.env.example` to enable the local Control Desk fallback. Keep `.env.local` private and out of Git.
+Open the address Vite prints. Frontend development works without a Cloudflare account or environment file, using `src/data/websiteContent.json`.
 
-Useful commands:
+For optional local content editing, create `.env.local` from [`.env.example`](.env.example), replace its placeholders, and restart Vite:
 
-```bash
-npm run dev       # Start the local development server
-npm run lint      # Check the source with ESLint
-npm run build     # Create the production build in dist/
-npm run preview   # Preview the production build locally
+```powershell
+Copy-Item .env.example .env.local
 ```
 
-## Content Editing
+On macOS or Linux, use `cp .env.example .env.local`.
 
-The site starts with fallback content in `src/data/websiteContent.json`. When Cloudflare D1 contains a valid `website_content` record with ID `main`, the public site loads that record instead. An empty D1 database is valid: the fallback is never automatically published. Make a direct Control Desk edit and press **Save All** when you are ready to create the first live record.
+Keep the local dev server on loopback. In local development, the configured `CHAOS_ADMIN_PASSPHRASE` entered in Shell opens the file-backed Control Desk. **Save All writes the bundled JSON file on your computer**, not D1. Local Vite does not run Pages Functions or provide the hosted R2 upload API.
 
-The terminal phrase is a concealed entry point only. Control Desk writes require a server-side email/password check and a short-lived signed `HttpOnly`, `Secure`, `SameSite=Strict` cookie. The browser never receives the administrator password or session-signing secret. Closing the dashboard clears the session.
+`npm run preview` serves the production frontend only. It is not a local Cloudflare backend or a production server.
 
-Media uploaded through Control Desk is stored in Cloudflare R2 and served from `/content-assets/`. The bundled public files under `public/website-assets/` are the preserved fallback media and do not require R2.
+## Configuration
 
-Use **Download Backup** in the Control Desk whenever you want a copy of the current content. It downloads a complete JSON snapshot of the current draft, including unsaved field edits. Keep downloaded backups in a safe location; the website does not run a background local-sync task or automatically modify the fallback file.
+### Local and Build Variables
 
-## Cloudflare Setup
+| Name | Where | Purpose |
+| --- | --- | --- |
+| `VITE_CHAOS_ADMIN_UNLOCK_PHRASE` | Local `.env.local`; Cloudflare build variables | Opens the hosted Control Desk entry. Embedded in the browser bundle, so it is not a secret or authorization check. |
+| `CHAOS_ADMIN_PASSPHRASE` | Local `.env.local` only | Optional server-side passphrase for the loopback-only Vite file editor. Not used by the deployed Functions. |
 
-Create these resources in the same Cloudflare account as the Pages project:
+Neither variable is needed just to browse or build the frontend. Do not reuse the hosted administrator password as an entry phrase or local development passphrase.
 
-1. Create a D1 database, then run [`migrations/0001_create_website_content.sql`](migrations/0001_create_website_content.sql) in its SQL console. Do not add a content row manually unless you intentionally want to publish content.
-2. Create an R2 bucket for future Control Desk uploads.
-3. In **Workers & Pages > CHAoS OS > Settings > Bindings**, add the D1 database as `CHAOS_CONTENT_DB` and the R2 bucket as `CHAOS_ASSETS` for Production. If you later use preview deployments, create separate preview resources instead of connecting previews to live content or uploads.
-4. In **Settings > Variables and Secrets**, add encrypted secrets named `CHAOS_ADMIN_EMAIL`, `CHAOS_ADMIN_PASSWORD`, and `CHAOS_ADMIN_SESSION_SECRET`. Use a new, strong password. Generate the session secret with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` and do not reuse it as a password.
-5. Add `VITE_CHAOS_ADMIN_UNLOCK_PHRASE` as a build variable. This phrase is intentionally browser-visible and only opens the hidden Control Desk entry; it is not the authorization boundary.
-6. In **Settings > Runtime**, set Functions to fail closed. The site's normal static files remain available because only API and upload paths invoke Functions.
+### Hosted Runtime Configuration
 
-Never put the three `CHAOS_ADMIN_*` secrets in `.env.local`, a `VITE_` variable, GitHub, or any client-side code. Redeploy after adding bindings or secrets. Regular Control Desk content edits then update D1 immediately without a GitHub push or frontend redeploy.
+Configure these in Cloudflare, **not** in a `VITE_` variable, committed file, or frontend code:
 
-## Deploy
+| Name | Kind | Purpose |
+| --- | --- | --- |
+| `CHAOS_CONTENT_DB` | D1 binding | The database containing `website_content`. |
+| `CHAOS_ASSETS` | R2 binding | The bucket used by every hosted media upload. |
+| `CHAOS_ADMIN_EMAIL` | Encrypted runtime secret | The allowed administrator email. |
+| `CHAOS_ADMIN_PASSWORD` | Encrypted runtime secret | The administrator password. |
+| `CHAOS_ADMIN_SESSION_SECRET` | Encrypted runtime secret | Signs the short-lived admin session cookie. |
 
-The public frontend and backend both run on Cloudflare Pages; a VPS is not required.
+The hosted login validates credentials on the server. Its session cookie is signed, `HttpOnly`, `Secure`, `SameSite=Strict`, and expires after 30 minutes. Closing Control Desk requests sign-out. The login does not prefill the administrator email.
 
-For a GitHub-connected Cloudflare Pages project, use:
+The repository contains placeholders and binding names, not working administrator credentials. Never commit personal environment files, downloaded content backups, or private administration tools.
 
-- Framework preset: `Vite`
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Root directory: repository root (leave the field blank)
+## Content and Backups
 
-Add only the unlock phrase build variable above. Bindings and secrets are runtime configuration. Since Vite embeds `VITE_` variables during the build, deploy a new build after changing the unlock phrase. Ordinary content edits saved to D1 do not require a redeploy.
+There are two separate kinds of updates:
 
-## Project Layout
+- **Website code:** Commit and push source changes. Cloudflare's Git integration builds a new deployment.
+- **Published content:** Edit in the hosted Control Desk and use **Save All**. The change goes to D1 without a GitHub push or frontend rebuild.
+
+The public site starts from the bundled JSON and attempts to load valid published content from `GET /api/content`. The D1 record with ID `main` takes precedence when available. An empty database is valid and falls back to the bundled content; reading the website never seeds or publishes that fallback.
+
+Control Desk offers structured editing for the main sections, category/project management, and raw JSON for advanced edits. Hosted uploads go to R2 and are served through `/content-assets/`. A file can be at most **12 MB**, and the server checks supported file types. Bundled fallback media lives under `public/`.
+
+**Download Backup** exports the current draft as JSON, including unsaved edits. Invalid raw JSON must be corrected before exporting. An upload or downloaded backup is not a substitute for saving the content record.
+
+Hosted edits do not automatically rewrite local files or GitHub. There is no background local-sync task or automatic backup-retention service in this repository. Keep private backups outside Git; copying live content into the bundled fallback is a separate, deliberate maintenance step.
+
+## Project Structure
 
 ```text
+AGENTS.md                 Codex entry point and mandatory project boundaries
+.codex/rules/             Focused architecture, interface, and workflow guidance
 src/
-  core/       App shell, desktop, boot flow, window management, and routing
-  data/       Fallback website content
-  modes/      Full-screen experiences, including Arcade
-  services/   Content API access and admin helpers
-  styles/     Shared and component-specific styles
-  windows/    Desktop windows, Applications Explorer, Shell, and Control Desk
-public/       Static images, icons, CV, and other public assets
-functions/    Cloudflare Pages API, authentication, and asset handlers
-cloudflare/   Shared server-side authentication helpers
-migrations/   D1 schema files
+  core/                   AppShell, boot, Desktop, Window, phone, and mode routing
+  components/             Shared presentation helpers
+  data/                   Bundled content and in-memory content updates
+  experiences/            Interactive encounters, desktop effects, and DuckRO
+  modes/arcade/           Cabinet, project browser, discoveries, and Snake
+  services/               Same-origin content, session, and upload requests
+  shared/                 Browser input helpers and client/server content contract
+  styles/                 Core and desktop-window styles
+  windows/                Applications, Shell, About, Socials, and Control Desk
+cloudflare/               Shared server-side session, database, and asset helpers
+functions/                Pages Functions: public content, admin APIs, and assets
+migrations/               D1 schema
+public/                   Bundled icons, media, CV, effects, and Functions routing
+tests/                    Node-based regression tests
+docs/screenshots/         README interface captures
+.github/workflows/        Repository checks
 ```
 
-## Ownership and Third-Party Software
+`AppShell` coordinates boot, mode selection, global encounters, and the single phone. `Desktop` owns normal windows and the full-screen Control Desk overlay. `ModeRouter` switches full-screen modes; Applications and Shell stay inside Desktop.
 
-Original source code, writing, and project assets created for CHAoS OS are © 2026 Mohamed Ashraf and are not offered under an open-source license. See [LICENSE](LICENSE) for the terms. This notice does not change the licenses or ownership of third-party software, libraries, fonts, or assets included or referenced by the project; those remain with their respective authors.
+## Checks and Development
 
-## Contact
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start Vite and the optional local file editor. |
+| `npm test` | Run regression tests for editor updates, input sequences, DuckRO, and mocked Cloudflare APIs/auth/uploads. |
+| `npm run lint` | Run ESLint, including React Hooks checks. |
+| `npm run build` | Build the frontend into `dist/`. |
+| `npm run preview` | Serve that frontend build locally. |
 
-Use the links in the website’s **My Socials** window to reach me.
+The [CI workflow](.github/workflows/ci.yml) runs installation, tests, lint, and build without administrator secrets or production bindings. It does not deploy or publish content.
+
+Read [AGENTS.md](AGENTS.md) and its linked rules before changing the project. Keep changes small, preserve the Win98 identity, reuse existing window and phone behavior, and test both pointer and touch layouts. Do not add dependencies or rewrite working systems without a concrete reason.
+
+Node tests mock D1/R2 and HTTP requests. They do not prove a live Cloudflare deployment or real-device rendering works. For interaction changes, also check window controls, taskbar restore, the phone, affected encounters, narrow screens, landscape, reduced motion, and browser errors.
+
+## Cloudflare Deployment
+
+The existing site uses Cloudflare Pages connected to this repository. A VPS is not required.
+
+### 1. Create the Runtime Resources
+
+1. Create a D1 database in the Pages project's Cloudflare account.
+2. Run [`migrations/0001_create_website_content.sql`](migrations/0001_create_website_content.sql) in its SQL console. It creates the table without seeding content.
+3. Create an R2 bucket for hosted uploads.
+4. In the Pages project's **Settings > Bindings**, attach the database as `CHAOS_CONTENT_DB` and the bucket as `CHAOS_ASSETS`.
+5. Add the three encrypted runtime secrets listed above. Use independent, strong values for the password and session-signing secret. Generate a session secret locally with:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+Keep the output private and enter it only into Cloudflare's encrypted secret field. Do not use production resources for preview deployments; configure separate preview bindings and secrets.
+
+### 2. Connect and Build
+
+| Setting | Value |
+| --- | --- |
+| Repository | `SuCH-CHAoS/CHAoS-OS` |
+| Production branch | `main` |
+| Framework preset | Vite, if offered; otherwise specify the settings below |
+| Build command | `npm run build` |
+| Build output | `dist` |
+| Root directory | Repository root; leave blank |
+| Build environment | A supported Node.js version; `VITE_CHAOS_ADMIN_UNLOCK_PHRASE` if hosted editing is needed |
+
+Keep the root `functions/` directory in the Git-connected deployment. The build output alone is not the backend. [`public/_routes.json`](public/_routes.json) limits Functions invocation to `/api/*`, `/__chaos-admin/*`, and `/content-assets/*`.
+
+In the Pages project's Functions runtime settings, use **fail closed** so a Functions failure does not bypass the API. Redeploy after changing build variables or runtime configuration. There is no committed Wrangler resource configuration; bindings and secrets are managed in the Cloudflare dashboard.
+
+### 3. Verify
+
+1. Check the Pages deployment log and open the resulting URL.
+2. Confirm Desktop, Applications, Shell, Arcade, and the phone load correctly.
+3. Check `/api/content`. An empty database should return `{"content":null,"updatedAt":null}`, not create a record.
+4. Sign in through the configured Control Desk entry and verify authenticated editing. Save or upload only when you intend to publish.
+5. Download a backup after making content changes.
+
+See Cloudflare's [React deployment guide](https://developers.cloudflare.com/pages/framework-guides/deploy-a-react-site/) and [Functions binding documentation](https://developers.cloudflare.com/pages/functions/bindings/) for the platform setup.
+
+## Contributing
+
+This is my personal website, not an open-source template. Suggestions and reproducible bug reports are welcome through [GitHub issues](https://github.com/SuCH-CHAoS/CHAoS-OS/issues). Discuss a proposed code contribution with me before starting; the repository license does not grant general permission to modify or redistribute the project.
+
+Include the affected screen size, steps to reproduce, and expected behavior in a bug report. Never post credentials, private backups, or undisclosed personal Easter egg details.
+
+## Ownership
+
+Copyright (c) 2026 **Mohamed Ashraf**. All rights reserved.
+
+The original code, writing, and original project assets are proprietary under [LICENSE](LICENSE). A public repository is not a grant to reuse, redistribute, or commercially exploit them. Third-party software, fonts, references, and media remain subject to their respective owners' terms.
+
+For contact, use the website's **My Socials** window.

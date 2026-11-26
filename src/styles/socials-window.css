@@ -55,12 +55,19 @@
   color: #404040;
 }
 
+@media (max-width: 1024px) {
+  .socials-window { overflow-wrap: anywhere; }
+  .socials-item span { min-width: 0; }
+  .socials-item img { flex-shrink: 0; }
+}
+
 @media (max-width: 768px) {
   .socials-window {
-    padding-bottom: var(--hotline-safe-block);
+    padding-bottom: 12px;
   }
 
   .socials-item {
+    min-height: 44px;
     padding: 8px;
   }
 

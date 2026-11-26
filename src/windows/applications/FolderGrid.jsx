@@ -1,14 +1,5 @@
 import FolderIcon from './FolderIcon'
-
-function shouldOpenWithSingleClick() {
-  if (typeof window === 'undefined') return false
-
-  return (
-    window.matchMedia('(max-width: 768px)').matches ||
-    'ontouchstart' in window ||
-    navigator.maxTouchPoints > 0
-  )
-}
+import { shouldOpenWithSingleClick } from '../../shared/desktopInput'
 
 function FolderGrid({
   category,

@@ -3,15 +3,37 @@ import Desktop from './Desktop'
 import ModeRouter from './ModeRouter'
 import HotlineDevice from './HotlineDevice'
 import BootScreen from './BootScreen'
+import BillCipherTakeover from '../experiences/BillCipherTakeover'
 import { updateWebsiteContent } from '../data/websiteContent'
 import { loadRemoteWebsiteContent } from '../services/websiteContentRemote'
 
 const HOTLINE_ACTION_LOCK_MS = 4500
+const EXPERIENCE_THEME_BY_SCENE = {
+  glitching: 'glitching',
+  wakeup: 'wakeup',
+  'wakeup-leaving': 'wakeup',
+  samurai: 'samurai',
+  runner: 'runner',
+  'pantheon-aware': 'pantheon-aware'
+}
 
 function AppShell() {
   const [activeMode, setActiveMode] = useState(null)
+  const [modeOptions, setModeOptions] = useState(null)
   const [booted, setBooted] = useState(false)
   const [hotlineMsg, setHotlineMsg] = useState('SYSTEM READY.')
+  const [activeExperience, setActiveExperience] = useState(null)
+  const [experienceScene, setExperienceScene] = useState('')
+  const [desktopTheme, setDesktopTheme] = useState('')
+  const [phoneVisible, setPhoneVisible] = useState(true)
+  const [systemIndicator, setSystemIndicator] = useState(null)
+  const [billTakeover, setBillTakeover] = useState(false)
+  const [billDockHost, setBillDockHost] = useState(null)
+  const [duckroComponent, setDuckroComponent] = useState(null)
+  const [duckroActive, setDuckroActive] = useState(false)
+  const [duckroVisit, setDuckroVisit] = useState(0)
+  const duckroLaunchRef = useRef({ request: 0, loading: false })
+  const duckroProgressRef = useRef(null)
   const hotlineLockRef = useRef({ lockedUntil: 0, releaseTimer: null })
 
   const publishHotlineMessage = useCallback((message, {
@@ -46,6 +68,7 @@ function AppShell() {
 
   useEffect(() => () => {
     window.clearTimeout(hotlineLockRef.current.releaseTimer)
+    duckroLaunchRef.current.request += 1
   }, [])
 
   useEffect(() => {
@@ -96,6 +119,81 @@ function AppShell() {
     }
   }
 
+  const launchMode = useCallback((mode, options = {}) => {
+    setModeOptions(options)
+    setActiveMode(mode)
+  }, [])
+
+  const stopDuckro = useCallback((reopen = false) => {
+    duckroLaunchRef.current.request += 1
+    duckroLaunchRef.current.loading = false
+    if (reopen === true) setDuckroVisit((visit) => visit + 1)
+    else setDuckroActive(false)
+  }, [])
+
+  const launchDuckro = async () => {
+    const gate = duckroLaunchRef.current
+    if (duckroActive) {
+      window.dispatchEvent(new Event('chaos-duckro-open'))
+      return
+    }
+    if (gate.loading || activeMode) return
+    if (activeExperience || billTakeover) {
+      publishHotlineMessage('Finish the current anomaly first. The duck is prepared to wait. Badly.')
+      return
+    }
+    gate.loading = true
+    const request = ++gate.request
+    publishHotlineMessage('pond.tmp is requesting pond privileges. That cannot be right.')
+    try {
+      const module = await import('../experiences/duckro/DuckroTakeover')
+      if (request !== gate.request) return
+      gate.loading = false
+      setDuckroComponent(() => module.default)
+      setDuckroActive(true)
+    } catch {
+      if (request !== gate.request) return
+      gate.loading = false
+      publishHotlineMessage('pond.tmp could not open. No ducks harmed. Try again.')
+    }
+  }
+
+  const handleBillTakeoverChange = useCallback((active) => {
+    if (active) stopDuckro()
+    setBillTakeover(active)
+  }, [stopDuckro])
+
+  const launchExperience = useCallback((key, options = {}) => {
+    stopDuckro()
+    setActiveExperience({ key, options, startedAt: Date.now() })
+  }, [stopDuckro])
+
+  const finishExperience = useCallback(() => {
+    setExperienceScene('')
+    setPhoneVisible(true)
+    setActiveExperience(null)
+  }, [])
+
+  const handleExperienceSceneChange = useCallback((scene) => {
+    setExperienceScene(scene)
+
+    // An experience changes the existing desktop environment until the next reload.
+    const nextTheme = EXPERIENCE_THEME_BY_SCENE[scene]
+    if (nextTheme) {
+      setDesktopTheme(nextTheme)
+    }
+  }, [])
+
+  const exitMode = useCallback(() => {
+    setModeOptions(null)
+    setActiveMode(null)
+  }, [])
+
+  const restoreReality = useCallback(() => {
+    setBillTakeover(false)
+    publishHotlineMessage('Reality reassembled. The triangle is no longer watching.', { lockMs: 5200 })
+  }, [publishHotlineMessage])
+
   /* =========================
      BOOT SCREEN
   ========================= */
@@ -104,30 +202,63 @@ function AppShell() {
     return <BootScreen onFinish={() => setBooted(true)} />
   }
 
+  const DuckroComponent = duckroComponent
+
   return (
-    <>
+    <div className={`app-shell ${activeExperience ? 'has-active-experience' : ''} ${billTakeover ? 'is-bill-takeover' : ''} ${duckroActive ? 'is-duckro' : ''}`.trim()}>
       {!activeMode && (
         <Desktop
-          onLaunchMode={(mode) => setActiveMode(mode)}
+          experience={activeExperience}
+          experienceScene={experienceScene}
+          desktopTheme={desktopTheme}
+          onLaunchMode={launchMode}
+          onExperienceRequest={launchExperience}
+          onExperienceComplete={finishExperience}
+          onExperienceSceneChange={handleExperienceSceneChange}
+          billTakeover={billTakeover}
+          billDockRef={setBillDockHost}
+          onBillTakeoverChange={handleBillTakeoverChange}
+          onBeforeAdminOpen={stopDuckro}
+          onDuckroRequest={launchDuckro}
+          onSystemIndicatorChange={setSystemIndicator}
+          systemIndicator={systemIndicator}
           setHotlineMsg={publishHotlineMessage}
           setIdleHotlineMsg={publishIdleHotlineMessage}
+          setPhoneVisible={setPhoneVisible}
         />
       )}
 
       {activeMode && (
         <ModeRouter
+          billTakeover={billTakeover}
+          billDockRef={setBillDockHost}
           activeModeId={activeMode}
-          onExit={() => setActiveMode(null)}
+          modeOptions={modeOptions}
+          onExit={exitMode}
           setHotlineMsg={publishHotlineMessage}
         />
       )}
 
+      {billTakeover && (
+        <BillCipherTakeover
+          dockHost={billDockHost}
+          onRestore={restoreReality}
+          setHotlineMsg={publishHotlineMessage}
+        />
+      )}
+
+      {duckroActive && DuckroComponent && (
+        <DuckroComponent key={duckroVisit} activeMode={activeMode} onComplete={stopDuckro} setHotlineMsg={publishHotlineMessage} savedProgress={duckroProgressRef.current} onProgress={(progress) => { duckroProgressRef.current = progress }} />
+      )}
+
       {/* GLOBAL PHONE - SINGLE INSTANCE */}
-      <HotlineDevice
-        message={hotlineMsg}
-        onClick={handlePhoneClick}
-      />
-    </>
+      {phoneVisible && (
+        <HotlineDevice
+          message={hotlineMsg}
+          onClick={handlePhoneClick}
+        />
+      )}
+    </div>
   )
 }
 

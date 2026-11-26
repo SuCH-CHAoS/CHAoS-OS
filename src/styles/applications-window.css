@@ -66,6 +66,8 @@
   cursor: default;
 }
 
+.applications-tree-switch { display: none; }
+
 .applications-explorer-addressbar {
   min-height: 32px;
   display: grid;
@@ -169,7 +171,6 @@
   background: #c0c0c0;
 }
 
-.applications-drive-copy,
 .applications-pane-copy {
   margin-top: 5px;
   font-size: 11px;
@@ -189,11 +190,6 @@
   border-bottom-color: #ffffff;
   background: #ffffff;
   font-size: 12px;
-}
-
-.applications-drive-meta {
-  color: #6d7480;
-  font-size: 10px;
 }
 
 .applications-tree {
@@ -895,12 +891,6 @@
 }
 
 @media (max-width: 900px) {
-  .win98-window.applications-explorer-window,
-  .win98-window.applications-project-window {
-    width: calc(100vw - 24px);
-    height: calc(100dvh - 92px);
-  }
-
   .applications-explorer-body {
     grid-template-columns: 280px minmax(0, 1fr);
   }
@@ -924,15 +914,22 @@
 @media (max-width: 768px) {
   .applications-explorer-body {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(150px, 34dvh) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 4px;
     padding: 4px;
   }
 
+  .applications-tree-switch { display: inline-block; }
+  .applications-explorer-sidebar { display: none; }
+  .is-tree-open .applications-explorer-sidebar { display: flex; height: min(180px, 28dvh); }
+  .is-tree-open .applications-explorer-body { grid-template-rows: auto minmax(0, 1fr); }
+  .applications-toolbar-button { min-height: 40px; }
+  .applications-tree-row { min-height: 36px; }
+
   .applications-folder-grid {
     grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
     gap: 10px 6px;
-    padding: 10px 8px var(--hotline-safe-block);
+    padding: 10px 8px 12px;
   }
 
   .applications-explorer-status {
@@ -940,7 +937,7 @@
   }
 
   .applications-explorer-addressbar {
-    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-columns: auto auto auto minmax(0, 1fr);
     gap: 5px;
   }
 
@@ -950,28 +947,24 @@
 
   .applications-project-tabbar {
     overflow-x: auto;
-    padding-right: var(--hotline-safe-inline);
+    padding-right: 0;
     scrollbar-width: thin;
   }
 
   .applications-project-sheet {
-    padding: 8px 8px var(--hotline-safe-block);
+    padding: 8px;
   }
+  .applications-project-tab { min-height: 40px; }
 }
 
 @media (max-width: 480px) {
   .applications-explorer-addressbar {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto auto minmax(0, 1fr);
   }
 
   .applications-address-label,
-  .applications-pane-caption,
-  .applications-drive-copy {
+  .applications-pane-caption {
     display: none;
-  }
-
-  .applications-explorer-body {
-    grid-template-rows: minmax(118px, 28dvh) minmax(0, 1fr);
   }
 
   .applications-drive-block {
@@ -983,7 +976,7 @@
   }
 
   .applications-tree-row {
-    min-height: 28px;
+    min-height: 36px;
     font-size: 11px;
   }
 
@@ -1012,4 +1005,9 @@
   .applications-project-group {
     padding: 8px;
   }
+}
+
+@media (min-width: 560px) and (max-width: 768px), (max-width: 768px) and (max-height: 500px) {
+  .is-tree-open .applications-explorer-body { grid-template-columns: minmax(110px, 35%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .is-tree-open .applications-explorer-sidebar { height: auto; }
 }

@@ -1,6 +1,11 @@
 ﻿import { useCallback, useEffect, useState, useRef } from 'react'
 import '../styles/desktop.css'
 import Window, { WINDOW_CLOSE_REQUEST_EVENT } from './Window'
+import FallbackImage from '../components/FallbackImage'
+import ExperienceLayer from '../experiences/ExperienceLayer'
+import { BillCipherWallpaper } from '../experiences/BillCipherTakeover'
+import DuckroDiscovery from '../experiences/duckro/DuckroDiscovery'
+import { KONAMI_SEQUENCE, isTouchDevice } from '../shared/desktopInput'
 
 
 // WINDOWS
@@ -53,11 +58,106 @@ const WINDOW_ESTIMATES = {
   default: { width: 620, height: 440 }
 }
 
+const MATRIX_STREAMS = [
+  '010101\\n101001\\n011010\\n001101\\n110010\\n010110',
+  'K A N\\nA 9 7\\n0 1 1\\nC H A\\n0 S _',
+  '110010\\n010111\\n100101\\n011001\\n001110\\n101010',
+  'M A T\\nR I X\\n0 1 0\\n1 0 1\\n0 1 1',
+  '001101\\n110010\\n010101\\n101100\\n011010\\n100101',
+  'S I G\\nN A L\\n0 1 1\\n0 0 1\\n1 0 1',
+  '101110\\n001011\\n110100\\n010011\\n101001\\n011100',
+  'N E O\\n0 1 0\\n1 1 0\\n0 0 1\\n1 0 0',
+  '011001\\n100110\\n001011\\n110100\\n010110\\n101001',
+  'E X I\\nT _ 0\\n1 0 1\\n0 1 1\\n1 0 0',
+  '100101\\n011010\\n110001\\n001110\\n101011\\n010100',
+  'R E D\\nB L U\\nE 0 1\\n1 0 0\\n0 1 1',
+  '010011\\n101100\\n001101\\n110010\\n011001\\n100110',
+  'T H E\\nD O O\\nR 0 1\\n1 0 0\\n0 1 1',
+  '110100\\n001011\\n101101\\n010010\\n100101\\n011010',
+  'W A K\\nE U P\\n0 1 0\\n1 1 0\\n0 0 1',
+  '001110\\n110001\\n010101\\n101010\\n011100\\n100011',
+  'S E E\\nY O U\\n0 1 1\\n1 0 0\\n0 1 0',
+  '101001\\n010110\\n110010\\n001101\\n100110\\n011001',
+  'S Y S\\nT E M\\n0 1 0\\n1 0 1\\n0 1 1',
+  '010100\\n101011\\n001110\\n110001\\n011010\\n100101',
+  'C O D\\nE _ 0\\n1 1 0\\n0 0 1\\n1 0 1',
+  '110011\\n001100\\n101010\\n010101\\n100110\\n011001',
+  'F R E\\nE _ 0\\n1 0 1\\n0 1 0\\n1 1 0'
+]
+
+function MatrixRain() {
+  return (
+    <div className="desktop-matrix-rain" aria-hidden="true">
+      {Array.from({ length: 46 }, (_, index) => {
+        const stream = MATRIX_STREAMS[index % MATRIX_STREAMS.length]
+
+        return (
+          <span
+            key={`${index}-${stream}`}
+            className={index % 5 === 0 ? 'is-bright' : ''}
+            style={{
+              '--matrix-left': `${(index / 45) * 100}%`,
+              '--matrix-delay': `${-((index * 0.47) % 7)}s`,
+              '--matrix-duration': `${4.8 + (index % 7) * 0.55}s`
+            }}
+          >
+            {stream.replaceAll('\\n', '\n')}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+function PantheonRealityEffect({ scene }) {
+  if (!scene.startsWith('pantheon')) return null
+
+  const isContact = scene === 'pantheon-contact'
+  const isResetting = scene === 'pantheon-reset'
+  const isAware = scene === 'pantheon-aware'
+  const status = isResetting
+    ? 'ITERATION RESET REQUESTED'
+    : isAware
+      ? 'LEVEL UNKNOWN // OBSERVER RETAINED'
+      : scene === 'pantheon-reveal' || scene === 'pantheon-observe'
+        ? 'SAFESURF // OBSERVING'
+        : scene === 'pantheon-sync'
+          ? 'SYNCHRONIZING WORLD STATE'
+          : 'INBOUND U.I. SIGNAL'
+
+  return (
+    <div className={`pantheon-reality-effect is-${scene}`.trim()} aria-hidden="true">
+      {!isContact && <div className="pantheon-reality-scan" />}
+      {!isContact && !isResetting && (
+        <>
+          <div className="pantheon-recursion-frame frame-one">
+            <span>CHAoS OS // INSTANCE 01</span>
+            <i />
+            <b>SIMULATION LAYER</b>
+          </div>
+          <div className="pantheon-recursion-frame frame-two">
+            <span>CHAoS OS // INSTANCE 02</span>
+            <i />
+            <b>SIMULATION LAYER</b>
+          </div>
+          <div className="pantheon-recursion-frame frame-three">
+            <span>CHAoS OS // INSTANCE 03</span>
+            <i />
+            <b>SIMULATION LAYER</b>
+          </div>
+        </>
+      )}
+      <div className="pantheon-reality-status">
+        <span>{status}</span>
+        <b>{isResetting ? '117649' : isAware ? 'L?' : 'UI-LIVE'}</b>
+      </div>
+    </div>
+  )
+}
+
 function getDefaultWindowPosition(index, type = 'default') {
   const estimate = WINDOW_ESTIMATES[type] ?? WINDOW_ESTIMATES.default
-  const taskbarHeight = window.matchMedia('(max-width: 768px)').matches
-    ? 46
-    : DEFAULT_TASKBAR_HEIGHT
+  const taskbarHeight = document.querySelector('.taskbar')?.getBoundingClientRect().height ?? DEFAULT_TASKBAR_HEIGHT
   const availableWidth = window.innerWidth
   const availableHeight = window.innerHeight - taskbarHeight
   const estimatedWidth = Math.min(estimate.width, Math.max(320, availableWidth - 32))
@@ -74,63 +174,48 @@ function getDefaultWindowPosition(index, type = 'default') {
   }
 }
 
-function DesktopIconImage({
-  src,
-  fallbackSrc,
-  alt
-}) {
-  const [failedPaths, setFailedPaths] = useState([])
-  const resolvedSrc = src && !failedPaths.includes(src)
-    ? src
-    : (fallbackSrc && !failedPaths.includes(fallbackSrc) ? fallbackSrc : '')
-
-  if (!resolvedSrc) {
-    return null
-  }
-
-  return (
-    <img
-      src={resolvedSrc}
-      alt={alt}
-      onError={() => setFailedPaths((prev) => (
-        prev.includes(resolvedSrc) ? prev : [...prev, resolvedSrc]
-      ))}
-    />
-  )
+function isSystemPanelViewport() {
+  return !window.matchMedia('(max-width: 1024px)').matches
 }
 
-function isSystemPanelViewport() {
-  return !window.matchMedia('(max-width: 768px)').matches
+function getTaskbarTime() {
+  const now = new Date()
+  return {
+    full: now.toLocaleString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+      month: '2-digit',
+      day: '2-digit',
+      year: 'numeric'
+    }),
+    compact: now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
+    iso: now.toISOString()
+  }
 }
 
 function TaskbarClock() {
-  const [time, setTime] = useState(new Date())
+  const [time, setTime] = useState(getTaskbarTime)
 
   useEffect(() => {
-    const clock = setInterval(() => setTime(new Date()), 1000)
+    const clock = setInterval(() => setTime(getTaskbarTime()), 1000)
     return () => clearInterval(clock)
   }, [])
 
   return (
-    <div className="taskbar-clock">
-      {time.toLocaleString('en-US', {
-        hour: 'numeric',
-        minute: '2-digit',
-        hour12: true,
-        month: '2-digit',
-        day: '2-digit',
-        year: 'numeric'
-      })}
-    </div>
+    <time className="taskbar-clock" dateTime={time.iso} title={time.full} aria-label={time.full}>
+      <span className="taskbar-clock-full">{time.full}</span>
+      <span className="taskbar-clock-compact" aria-hidden="true">{time.compact}</span>
+    </time>
   )
 }
 
-function SystemPanel({ desktopContent }) {
+function SystemPanel({ desktopContent, systemIndicator }) {
   const [visible, setVisible] = useState(() => isSystemPanelViewport())
   const [stats, setStats] = useState({ cpu: 14, mem: 28 })
 
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 768px)')
+    const query = window.matchMedia('(max-width: 1024px)')
     const updateVisibility = () => setVisible(!query.matches)
 
     updateVisibility()
@@ -175,11 +260,35 @@ function SystemPanel({ desktopContent }) {
           </div>
         )
       })}
+      {systemIndicator && (
+        <div className="system-signal">
+          <span><i aria-hidden="true" />{systemIndicator.label}</span>
+          <b>{systemIndicator.value}</b>
+        </div>
+      )}
     </div>
   )
 }
 
-function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
+function Desktop({
+  billTakeover,
+  billDockRef,
+  experience,
+  experienceScene,
+  desktopTheme,
+  onExperienceComplete,
+  onExperienceSceneChange,
+  onLaunchMode,
+  onExperienceRequest,
+  onBillTakeoverChange,
+  onBeforeAdminOpen,
+  onDuckroRequest,
+  onSystemIndicatorChange,
+  setHotlineMsg,
+  setIdleHotlineMsg,
+  setPhoneVisible,
+  systemIndicator
+}) {
   /* =========================
      STATE
   ========================= */
@@ -211,17 +320,34 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
 
   const chaosClickRef = useRef({ count: 0, last: 0 })
   const taskbarLabelRef = useRef(null)
+  const taskbarTabsRef = useRef(null)
   const billClickRef = useRef({ count: 0, last: 0 })
   const billClickResetRef = useRef(null)
   const billTimerRef = useRef(null)
   const billHideTimerRef = useRef(null)
   const adminDashboardCloseTimerRef = useRef(null)
+  const konamiLaunchTimerRef = useRef(null)
   const securityClickRef = useRef(0)
   const konamiRef = useRef([])
   const lateNightTriggered = useRef(false)
 
   const chaosLock = useRef(false)
   const chaosLockTimer = useRef(null)
+  const pendingActionTimers = useRef(new Set())
+
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 1024px)').matches) {
+      taskbarTabsRef.current?.querySelector('.taskbar-tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  }, [activeWindow])
+
+  const scheduleAction = (callback, delay) => {
+    const timer = setTimeout(() => {
+      pendingActionTimers.current.delete(timer)
+      callback()
+    }, delay)
+    pendingActionTimers.current.add(timer)
+  }
 
   /* =========================
      SPEAK SYSTEM (CORE)
@@ -265,25 +391,31 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
   ========================= */
 
   useEffect(() => {
-    const sequence = [
-      'ARROWUP', 'ARROWUP', 'ARROWDOWN', 'ARROWDOWN',
-      'ARROWLEFT', 'ARROWRIGHT', 'ARROWLEFT', 'ARROWRIGHT',
-      'B', 'A'
-    ]
-
     const onKey = (e) => {
-      konamiRef.current.push(e.key.toUpperCase())
-      konamiRef.current.splice(0, konamiRef.current.length - sequence.length)
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) {
+        return
+      }
 
-      if (sequence.every((k, i) => konamiRef.current[i] === k)) {
+      konamiRef.current.push(e.key.toUpperCase())
+      konamiRef.current.splice(0, konamiRef.current.length - KONAMI_SEQUENCE.length)
+
+      if (KONAMI_SEQUENCE.every((k, i) => konamiRef.current[i] === k)) {
         speak('Classic.')
         konamiRef.current = []
+        clearTimeout(konamiLaunchTimerRef.current)
+        konamiLaunchTimerRef.current = window.setTimeout(() => {
+          speak('Konami sequence accepted. Snake protocol loading.')
+          onLaunchMode('arcade', { experience: 'konami' })
+        }, 480)
       }
     }
 
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [speak])
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      clearTimeout(konamiLaunchTimerRef.current)
+    }
+  }, [onLaunchMode, speak])
 
   /* =========================
      LATE NIGHT
@@ -308,11 +440,18 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
   }, [desktopContent, speak])
 
   useEffect(() => {
+    const actionTimers = pendingActionTimers.current
+
     return () => {
       clearTimeout(billClickResetRef.current)
       clearTimeout(billTimerRef.current)
       clearTimeout(billHideTimerRef.current)
       clearTimeout(adminDashboardCloseTimerRef.current)
+      clearTimeout(konamiLaunchTimerRef.current)
+      clearTimeout(chaosLockTimer.current)
+      chaosLock.current = false
+      actionTimers.forEach(clearTimeout)
+      actionTimers.clear()
     }
   }, [])
 
@@ -368,7 +507,7 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
 
   const handleBillProbeClick = (e) => {
     e?.stopPropagation?.()
-    if (billState !== 'hidden') return false
+    if (billTakeover || billState !== 'hidden') return false
 
     const now = Date.now()
     if (now - billClickRef.current.last < 2000) {
@@ -429,8 +568,8 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
 
     if (chaosClickRef.current.count === 3) {
       speak(desktopContent.chaosRevealLines[0])
-      setTimeout(() => speak(desktopContent.chaosRevealLines[1]), 800)
-      setTimeout(() => speak(desktopContent.chaosRevealLines[2]), 1600)
+      scheduleAction(() => speak(desktopContent.chaosRevealLines[1]), 800)
+      scheduleAction(() => speak(desktopContent.chaosRevealLines[2]), 1600)
       chaosClickRef.current.count = 0
     }
   }
@@ -504,7 +643,7 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
 
     speak(`Entering ${displayName} mode.`)
     setMode(displayName)
-    setTimeout(() => onLaunchMode(m), 500)
+    scheduleAction(() => onLaunchMode(m), 500)
   }
 
   const openSystemWindow = (windowId) => {
@@ -619,6 +758,7 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
       }
     }
 
+    onBeforeAdminOpen?.()
     setAdminSessionToken(sessionResult.token)
     setAdminDashboardPhase('opening')
     setAdminDashboardOpen(true)
@@ -684,6 +824,12 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
           onClose={() => requestWindowClose(window.id)}
           onOpenProjectWindow={openShellProjectWindow}
           onPrivateCommand={openAdminDashboard}
+          onExperienceRequest={(experienceKey, options = {}) => {
+            requestWindowClose(window.id)
+            onExperienceRequest?.(experienceKey, {
+              ...options
+            })
+          }}
           setHotlineMsg={speakAction}
         />
       )
@@ -725,12 +871,16 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
 
   return (
     <div
-      className="desktop"
+      className={`desktop ${desktopTheme ? `is-${desktopTheme}` : ''} ${experienceScene ? `is-${experienceScene}` : ''} ${billTakeover ? 'is-bill-takeover' : ''}`.trim()}
       onClick={(e) => {
         if (e.target !== e.currentTarget) return
         setSelected(null)
       }}
     >
+      {billTakeover && <BillCipherWallpaper />}
+      {desktopTheme === 'wakeup' && <MatrixRain />}
+      <PantheonRealityEffect scene={experienceScene || desktopTheme} />
+
       {/* ICONS */}
       <div className="desktop-icons">
         {desktopIcons.map(icon => (
@@ -741,10 +891,7 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
             onClick={(e) => {
               e.stopPropagation()
 
-              const isTouchDevice =
-                'ontouchstart' in window || navigator.maxTouchPoints > 0
-
-              if (isTouchDevice || e.detail === 0) {
+              if (isTouchDevice() || e.detail === 0) {
                 handleIconOpen(icon)
               } else {
                 setSelected(icon.id)
@@ -753,15 +900,12 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
             onDoubleClick={(e) => {
               e.stopPropagation()
 
-              const isTouchDevice =
-                'ontouchstart' in window || navigator.maxTouchPoints > 0
-
-              if (!isTouchDevice) {
+              if (!isTouchDevice()) {
                 handleIconOpen(icon)
               }
             }}
           >
-            <DesktopIconImage
+            <FallbackImage
               src={icon.icon}
               fallbackSrc={icon.fallbackIcon}
               alt=""
@@ -770,6 +914,8 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
           </button>
         ))}
       </div>
+
+      <div ref={billDockRef} className="bill-dock-host" />
 
       {/* WINDOWS */}
       {windows.map(win => (
@@ -790,6 +936,15 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
         </Window>
       ))}
 
+      <ExperienceLayer
+        experience={experience}
+        onComplete={onExperienceComplete}
+        onSceneChange={onExperienceSceneChange}
+        onSystemIndicatorChange={onSystemIndicatorChange}
+        setHotlineMsg={speakAction}
+        setPhoneVisible={setPhoneVisible}
+      />
+
       {adminDashboardOpen && adminWindowComponent ? (
         <div className={`admin-fullscreen-overlay is-${adminDashboardPhase}`}>
           {(() => {
@@ -807,7 +962,13 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
       ) : null}
 
       {/* SYSTEM STATUS */}
-      <SystemPanel desktopContent={desktopContent} />
+      <SystemPanel desktopContent={desktopContent} systemIndicator={systemIndicator} />
+      {systemIndicator && (
+        <div className="mobile-system-signal" aria-live="polite">
+          <i aria-hidden="true" />
+          <span>{systemIndicator.label}: {systemIndicator.value}</span>
+        </div>
+      )}
 
       {billState !== 'hidden' && (
         <button
@@ -819,8 +980,9 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
           }}
           onClick={(e) => {
             e.stopPropagation()
-            speak("Remember! Reality's an illusion, the universe is a hologram, buy gold! Byeeee!")
+            speak('A deal was accepted. The wheel is listening.')
             clearTimeout(billTimerRef.current)
+            onBillTakeoverChange?.(true)
             hideBillCipher()
           }}
           aria-label="Hidden Bill Cipher easter egg"
@@ -867,12 +1029,13 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
           <div className="taskbar-mode">{desktopContent.modeLabel}: {mode}</div>
           <div className="taskbar-divider" />
 
-          <div className="taskbar-tabs">
+          <div ref={taskbarTabsRef} className="taskbar-tabs" aria-label="Open windows">
             {windows.map(win => (
               <button
                 type="button"
                 key={win.id}
                 className={`taskbar-tab ${activeWindow === win.id ? 'active' : ''}`}
+                title={win.title}
                 onClick={() => restoreWindow(win.id)}
               >
                 {win.title}
@@ -884,7 +1047,8 @@ function Desktop({ onLaunchMode, setHotlineMsg, setIdleHotlineMsg }) {
         <div className="taskbar-right">
           <div className="taskbar-divider" />
 
-          <div className="system-tray">
+          <div className="system-tray" role="toolbar" aria-label="System tray">
+            <DuckroDiscovery onActivate={onDuckroRequest} />
             <button type="button" className="tray-button" onClick={() => speak('Network stable.')} aria-label="Network status">
               <img src={netIcon} className="tray-icon" alt="" />
             </button>

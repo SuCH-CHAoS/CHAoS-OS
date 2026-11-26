@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import './arcade.css'
 import websiteContent from '../../data/websiteContent'
+import SnakeGame from './SnakeGame'
+import ArcadeSecrets from './ArcadeSecrets'
+import { ARCADE_SECRETS, MOBILE_SNAKE_CODE, advanceSnakeCode, arcadeSecretsReducer, createArcadeSecrets } from './arcadeSecretState'
+import DuckSprite from '../../experiences/duckro/DuckSprite'
+import { KONAMI_SEQUENCE } from '../../shared/desktopInput'
+
+// Discoveries survive mode switching, not reloads. Never write to game saves.
+let arcadeSession = createArcadeSecrets()
 
 const thumbMaps = {
   runner: [
@@ -55,6 +63,13 @@ const thumbMaps = {
   ]
 }
 
+const SNAKE_DIRECTIONS = {
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 }
+}
+
 function PixelThumb({ name, animateClass, imagePath, title }) {
   const map = thumbMaps[name] || thumbMaps.runner
   const [failedImagePath, setFailedImagePath] = useState('')
@@ -87,7 +102,7 @@ function PixelThumb({ name, animateClass, imagePath, title }) {
   )
 }
 
-function ArcadeApp({ onExit, setHotlineMsg }) {
+function ArcadeApp({ modeOptions, onExit, setHotlineMsg }) {
   const arcadeContent = websiteContent.arcade
   const arcadeProjects = arcadeContent.projects
   const defaultZoneId = Object.keys(arcadeContent.zoneLabels)[0] ?? 'arcade'
@@ -102,6 +117,11 @@ function ArcadeApp({ onExit, setHotlineMsg }) {
   ))
   const [zoneTransitioning, setZoneTransitioning] = useState(false)
   const [detailTransitioning, setDetailTransitioning] = useState(false)
+  const [showProjectDetails, setShowProjectDetails] = useState(false)
+  const [showSnake, setShowSnake] = useState(() => modeOptions?.experience === 'konami')
+  const [snakeGameOver, setSnakeGameOver] = useState(false)
+  const [secrets, dispatchSecret] = useReducer(arcadeSecretsReducer, arcadeSession, createArcadeSecrets)
+  const duckOperatorFound = secrets.unlocked.includes('coin-return')
 
   const zoneProjects = useMemo(
     () => arcadeProjects.filter((project) => project.zone === activeZone),
@@ -114,6 +134,9 @@ function ArcadeApp({ onExit, setHotlineMsg }) {
   const lastHotlineAtRef = useRef(0)
   const idlePauseUntilRef = useRef(0)
   const detailTimerRef = useRef(null)
+  const snakeGameRef = useRef(null)
+  const konamiRef = useRef([])
+  const deckCodeRef = useRef({ progress: 0, at: 0 })
 
   const pushHotline = useCallback((msg, minGapMs = 200) => {
     if (!msg || !setHotlineMsg) return
@@ -135,9 +158,56 @@ function ArcadeApp({ onExit, setHotlineMsg }) {
     }, 260)
   }, [])
 
+  useEffect(() => { arcadeSession = { ...secrets, latest: null } }, [secrets])
+
+  useEffect(() => {
+    if (showSnake) dispatchSecret({ type: 'konami' })
+    else if (selectedProject) dispatchSecret({ type: 'visit', id: selectedProject.id, catalog: arcadeProjects.map(project => project.id) })
+  }, [arcadeProjects, selectedProject, showSnake])
+
+  useEffect(() => {
+    if (!secrets.latest) return undefined
+    const id = secrets.latest
+    if (!showSnake) {
+      pauseIdleChatter(4500)
+      setHotlineMsg?.(ARCADE_SECRETS[id].message, { lockMs: 4500 })
+    }
+    const timer = window.setTimeout(() => dispatchSecret({ type: 'clear', id }), 3200)
+    return () => window.clearTimeout(timer)
+  }, [pauseIdleChatter, secrets.latest, setHotlineMsg, showSnake])
+
   useEffect(() => {
     pushHotline(arcadeContent.startupMessage, 0)
   }, [arcadeContent.startupMessage, pushHotline])
+
+  useEffect(() => {
+    if (!showSnake) return
+    pushHotline('Secret sequence verified. Snake protocol is live.', 0)
+  }, [pushHotline, showSnake])
+
+  useEffect(() => {
+    if (showSnake) return undefined
+
+    const handleKonamiInput = (event) => {
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) {
+        return
+      }
+
+      konamiRef.current.push(event.key.toUpperCase())
+      konamiRef.current.splice(0, konamiRef.current.length - KONAMI_SEQUENCE.length)
+
+      if (!KONAMI_SEQUENCE.every((key, index) => konamiRef.current[index] === key)) return
+
+      konamiRef.current = []
+      pauseIdleChatter(3200)
+      setSnakeGameOver(false)
+      setShowSnake(true)
+      setHotlineMsg?.('Konami verified. Secret cabinet unlocked.')
+    }
+
+    window.addEventListener('keydown', handleKonamiInput)
+    return () => window.removeEventListener('keydown', handleKonamiInput)
+  }, [pauseIdleChatter, setHotlineMsg, showSnake])
 
   useEffect(() => {
     document.body.classList.add('mode-arcade-active')
@@ -188,6 +258,7 @@ function ArcadeApp({ onExit, setHotlineMsg }) {
       triggerDetailTransition()
     }
     setActiveZone(zoneId)
+    setShowProjectDetails(false)
     setSelectedId(nextSelectedId)
     setMsgCursor(0)
     pushHotline(
@@ -216,6 +287,20 @@ function ArcadeApp({ onExit, setHotlineMsg }) {
   }
 
   const controlButtonInput = (action) => {
+    if (window.matchMedia('(max-width: 1024px), (pointer: coarse)').matches) {
+      const button = action === 'previous-project' ? 'A' : action === 'next-project' ? 'B' : ''
+      const now = Date.now()
+      const progress = advanceSnakeCode(now - deckCodeRef.current.at < 6000 ? deckCodeRef.current.progress : 0, button)
+      deckCodeRef.current = { progress, at: now }
+      if (progress === MOBILE_SNAKE_CODE.length) {
+        deckCodeRef.current.progress = 0
+        pauseIdleChatter(3200)
+        setSnakeGameOver(false)
+        setShowSnake(true)
+        return
+      }
+    }
+
     if (action === 'previous-project') {
       selectProjectByIndex(selectedProjectIndex - 1, arcadeContent.controlMessages.previous)
       return
@@ -251,9 +336,113 @@ function ArcadeApp({ onExit, setHotlineMsg }) {
     }
   }
 
+  const returnToArcade = () => {
+    setSnakeGameOver(false)
+    setShowSnake(false)
+    setHotlineMsg?.('Secret Snake run archived. Arcade menu restored.')
+  }
+
+  const moveSnake = (direction) => {
+    snakeGameRef.current?.setDirection(direction)
+  }
+
+  const moveSnakeWithPointer = (event, direction) => {
+    event.preventDefault()
+    moveSnake(direction)
+  }
+
+  if (showSnake) {
+    return (
+      <div className="arcade-shell">
+        <div className="arcade-cabinet is-secret-unlocked">
+          <header className="arcade-marquee">
+            <div className="arcade-kicker">KONAMI ENTERTAINMENT SYSTEM</div>
+            <div className="arcade-title">SECRET ARCADE</div>
+            <button
+              type="button"
+              className="arcade-exit-btn"
+              onClick={() => {
+                setHotlineMsg?.('Leaving the secret cabinet. Returning to desktop.')
+                onExit?.()
+              }}
+            >
+              EXIT
+            </button>
+          </header>
+          <div className="arcade-screen-frame">
+            <div className="arcade-screen-corners"><span /><span /><span /><span /></div>
+            <div className="arcade-screen snake-arcade-screen">
+              <SnakeGame
+                ref={snakeGameRef}
+                setHotlineMsg={setHotlineMsg}
+                onGameOverChange={setSnakeGameOver}
+              />
+            </div>
+          </div>
+          <div className="arcade-control-deck snake-control-deck">
+            <div className="snake-deck-status">
+              <strong>{snakeGameOver ? 'RUN TERMINATED' : 'DIRECTIONAL CONTROL'}{duckOperatorFound && <span className="arcade-snake-observer" aria-hidden="true"><DuckSprite tiny crowned={secrets.unlocked.length === Object.keys(ARCADE_SECRETS).length} /></span>}</strong>
+              <span>{snakeGameOver ? 'SELECT A CABINET ACTION' : 'ARROW KEYS OR CONTROL DECK'}</span>
+            </div>
+            {snakeGameOver ? (
+              <div className="snake-deck-actions">
+                <button
+                  type="button"
+                  onClick={() => snakeGameRef.current?.restart()}
+                >
+                  RETRY
+                </button>
+                <button type="button" onClick={returnToArcade}>ARCADE MENU</button>
+              </div>
+            ) : (
+              <div className="snake-deck-dpad" aria-label="Snake touch controls">
+                <button
+                  type="button"
+                  className="snake-deck-up"
+                  aria-label="Move up"
+                  onPointerDown={(event) => moveSnakeWithPointer(event, SNAKE_DIRECTIONS.up)}
+                  onClick={() => moveSnake(SNAKE_DIRECTIONS.up)}
+                >
+                  UP
+                </button>
+                <button
+                  type="button"
+                  className="snake-deck-left"
+                  aria-label="Move left"
+                  onPointerDown={(event) => moveSnakeWithPointer(event, SNAKE_DIRECTIONS.left)}
+                  onClick={() => moveSnake(SNAKE_DIRECTIONS.left)}
+                >
+                  LEFT
+                </button>
+                <button
+                  type="button"
+                  className="snake-deck-down"
+                  aria-label="Move down"
+                  onPointerDown={(event) => moveSnakeWithPointer(event, SNAKE_DIRECTIONS.down)}
+                  onClick={() => moveSnake(SNAKE_DIRECTIONS.down)}
+                >
+                  DOWN
+                </button>
+                <button
+                  type="button"
+                  className="snake-deck-right"
+                  aria-label="Move right"
+                  onPointerDown={(event) => moveSnakeWithPointer(event, SNAKE_DIRECTIONS.right)}
+                  onClick={() => moveSnake(SNAKE_DIRECTIONS.right)}
+                >
+                  RIGHT
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="arcade-shell">
-      <div className="arcade-cabinet">
+      <div className={`arcade-cabinet ${secrets.latest === 'coin-return' ? 'has-coin-surprise' : ''}`.trim()}>
         <header className="arcade-marquee">
           <div className="arcade-kicker">{arcadeContent.marqueeKicker}</div>
           <div className="arcade-title">{arcadeContent.title}</div>
@@ -322,11 +511,15 @@ function ArcadeApp({ onExit, setHotlineMsg }) {
           <div className="retro-fx-strip" aria-hidden="true">
             <span className="fx-coin" />
             <span className="fx-block" />
-            <span className="fx-runner" />
+            <span className={`fx-runner ${duckOperatorFound ? 'is-duck' : ''}`.trim()}>{duckOperatorFound && <DuckSprite tiny />}</span>
             <span className="fx-flag" />
           </div>
 
-          <div key={activeZone} className={`arcade-grid arcade-grid-animate ${zoneTransitioning ? 'zone-transition' : ''}`}>
+          <div className="arcade-view-tabs" aria-label="Cabinet view">
+            <button type="button" className={`zone-btn ${!showProjectDetails ? 'active' : ''}`} aria-pressed={!showProjectDetails} onClick={() => setShowProjectDetails(false)}>TITLES</button>
+            <button type="button" className={`zone-btn ${showProjectDetails ? 'active' : ''}`} aria-pressed={showProjectDetails} disabled={!selectedProject} onClick={() => setShowProjectDetails(true)}>DETAILS</button>
+          </div>
+          <div key={activeZone} className={`arcade-grid arcade-grid-animate ${zoneTransitioning ? 'zone-transition' : ''} ${showProjectDetails ? 'is-detail-view' : ''}`}>
             <section className="project-list-panel">
               <div className="panel-label">SELECT A TITLE</div>
               {zoneProjects.map((project) => (
@@ -340,6 +533,7 @@ function ArcadeApp({ onExit, setHotlineMsg }) {
                       triggerDetailTransition()
                     }
                     setSelectedId(project.id)
+                    setShowProjectDetails(true)
                     setMsgCursor((prev) => prev + 1)
                   }}
                 >
@@ -387,12 +581,7 @@ function ArcadeApp({ onExit, setHotlineMsg }) {
         </div>
 
         <div className="arcade-control-deck">
-          <div className="deck-joystick-assembly">
-            <span className="joystick-shadow" />
-            <span className="joystick-base" />
-            <span className="joystick-shaft" />
-            <span className="joystick-knob" />
-          </div>
+          <ArcadeSecrets progress={secrets} catalog={arcadeProjects} onFindDuck={() => dispatchSecret({ type: 'coin-return' })} onDismiss={(id) => dispatchSecret({ type: 'clear', id })} />
 
           <div className="deck-button-cluster">
             <button
@@ -443,6 +632,7 @@ function ArcadeApp({ onExit, setHotlineMsg }) {
             >
               <span className="deck-btn-label">R1</span>
             </button>
+            <span className="arcade-snake-hint">SNAKE: {MOBILE_SNAKE_CODE.join(' ')}</span>
           </div>
         </div>
       </div>

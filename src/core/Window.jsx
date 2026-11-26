@@ -57,18 +57,24 @@ function Window({
   contentClassName,
   onClose,
   onMinimize,
-  onFocus
+  onFocus,
+  onRequestClose,
+  preserveClosingState = false,
+  animationDuration = WINDOW_EXIT_ANIMATION_MS
 }) {
   const initialPosition = defaultPosition ?? FALLBACK_POSITION
   const [renderPosition, setRenderPosition] = useState(initialPosition)
   const [phase, setPhase] = useState('idle')
+  const [hasPlayedOpen, setHasPlayedOpen] = useState(false)
   const ref = useRef(null)
   const positionRef = useRef(initialPosition)
   const dragRef = useRef(null)
   const onFocusRef = useRef(onFocus)
   const onCloseRef = useRef(onClose)
   const onMinimizeRef = useRef(onMinimize)
+  const onRequestCloseRef = useRef(onRequestClose)
   const exitTimerRef = useRef(null)
+  const finishExitRef = useRef(null)
   const requestCloseRef = useRef(null)
 
   useEffect(() => {
@@ -84,11 +90,23 @@ function Window({
   }, [onMinimize])
 
   useEffect(() => {
+    onRequestCloseRef.current = onRequestClose
+  }, [onRequestClose])
+
+  useEffect(() => {
     return () => window.clearTimeout(exitTimerRef.current)
   }, [])
 
+  useEffect(() => {
+    if (minimized || hasPlayedOpen) return undefined
+
+    const timer = window.setTimeout(() => setHasPlayedOpen(true), animationDuration + 50)
+    return () => window.clearTimeout(timer)
+  }, [animationDuration, hasPlayedOpen, minimized])
+
   useLayoutEffect(() => {
     if (!ref.current || minimized) return
+    if (window.matchMedia(`(max-width: ${DESKTOP_DRAG_BREAKPOINT}px)`).matches) return
 
     const nextPosition = clampPosition(
       positionRef.current ?? defaultPosition ?? FALLBACK_POSITION,
@@ -228,6 +246,7 @@ function Window({
 
     const handleResize = () => {
       if (!ref.current) return
+      if (window.matchMedia(`(max-width: ${DESKTOP_DRAG_BREAKPOINT}px)`).matches) return
 
       const nextPosition = clampPosition(positionRef.current, ref.current)
       positionRef.current = nextPosition
@@ -239,7 +258,7 @@ function Window({
     return () => window.removeEventListener('resize', handleResize)
   }, [minimized])
 
-  const runWindowAction = useCallback((nextPhase, action) => {
+  const runWindowAction = useCallback((nextPhase, action, preservePhase = false) => {
     if (phase !== 'idle') return
 
     window.clearTimeout(exitTimerRef.current)
@@ -250,19 +269,26 @@ function Window({
     }
 
     setPhase(nextPhase)
-    exitTimerRef.current = window.setTimeout(() => {
-      setPhase('idle')
+    const finish = () => {
+      if (finishExitRef.current !== finish) return
+      finishExitRef.current = null
+      window.clearTimeout(exitTimerRef.current)
+      if (!preservePhase) setPhase(nextPhase === 'closing' ? 'closed' : 'idle')
       action?.()
-    }, WINDOW_EXIT_ANIMATION_MS)
-  }, [phase])
+    }
+    finishExitRef.current = finish
+    exitTimerRef.current = window.setTimeout(finish, animationDuration + 50)
+  }, [animationDuration, phase])
 
   const handleMinimize = useCallback(() => {
     runWindowAction('minimizing', () => onMinimizeRef.current?.())
   }, [runWindowAction])
 
   const handleClose = useCallback(() => {
-    runWindowAction('closing', () => onCloseRef.current?.())
-  }, [runWindowAction])
+    if (phase !== 'idle') return
+    onRequestCloseRef.current?.()
+    runWindowAction('closing', () => onCloseRef.current?.(), preserveClosingState)
+  }, [phase, preserveClosingState, runWindowAction])
 
   useEffect(() => {
     requestCloseRef.current = handleClose
@@ -285,12 +311,20 @@ function Window({
   return (
     <div
       ref={ref}
-      className={`win98-window ${windowClassName ?? ''} ${active ? 'active' : ''} ${phaseClassName}`.trim()}
+      className={`win98-window ${windowClassName ?? ''} ${active ? 'active' : ''} ${hasPlayedOpen ? 'has-played-open' : ''} ${phaseClassName}`.trim()}
       style={{
         left: `${renderPosition.left}px`,
-        top: `${renderPosition.top}px`
+        top: `${renderPosition.top}px`,
+        '--window-animation-duration': `${animationDuration}ms`
       }}
       onMouseDown={onFocus}
+      onAnimationEnd={(event) => {
+        if (event.target !== event.currentTarget) return
+        if (event.animationName === 'crtWindowPowerOn') setHasPlayedOpen(true)
+        if (event.animationName === 'crtWindowPowerOff' || event.animationName === 'win98WindowMinimize') {
+          finishExitRef.current?.()
+        }
+      }}
     >
       {/* TITLE BAR */}
       <div className="win98-titlebar">
@@ -305,6 +339,7 @@ function Window({
             onTouchStart={stopControlPointer}
             onClick={handleMinimize}
             title="Minimize"
+            aria-label={`Minimize ${title}`}
             disabled={phase !== 'idle'}
           />
 
@@ -316,6 +351,7 @@ function Window({
             onTouchStart={stopControlPointer}
             onClick={handleClose}
             title="Close"
+            aria-label={`Close ${title}`}
             disabled={phase !== 'idle'}
           >
             X

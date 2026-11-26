@@ -213,12 +213,11 @@
                   "channelPhoneMsg":  "Signal received. HELLO L#V# - I see you.",
                   "easterEggAliases":  {
                                            "eggs":  "eggs",
-                                           "ghost":  "ghost",
                                            "easter":  "eggs",
                                            "glitch":  "glitch",
-                                           "konami":  "konami",
                                            "matrix":  "wakeup",
                                            "runner":  "runner",
+                                           "runners":  "runner",
                                            "wakeup":  "wakeup",
                                            "anomaly":  "glitch",
                                            "samurai":  "samurai",
@@ -230,8 +229,7 @@
                                            "bladerunner":  "runner",
                                            "cyberpunk2077":  "samurai",
                                            "pantheonanime":  "pantheon",
-                                           "bladerunner2049":  "runner",
-                                           "ghostintheshell":  "ghost"
+                                           "bladerunner2049":  "runner"
                                        },
                   "networkingProjects":  [
                                              {
@@ -290,21 +288,11 @@
                                                                         "  WAKEUP      - movie protocol",
                                                                         "  SAMURAI     - night-city protocol",
                                                                         "  PANTHEON    - uplink protocol",
-                                                                        "  GHOST       - shell protocol",
                                                                         "  RUNNER      - neon protocol",
-                                                                        "  GLITCH      - terminal distortion",
-                                                                        "  KONAMI      - legacy input artifact"
+                                                                        "  GLITCH      - terminal distortion"
                                                                     ],
                                                           "phoneMsg":  "Hidden protocols indexed."
                                                       },
-                                             "ghost":  {
-                                                           "lines":  [
-                                                                         "SHELL INTERFACE MOUNTED...",
-                                                                         "Synthetic memory layers discovered.",
-                                                                         "Identity checksum: NON-DETERMINISTIC."
-                                                                     ],
-                                                           "phoneMsg":  "Question the shell, not just the signal."
-                                                       },
                                              "glitch":  {
                                                             "lines":  [
                                                                           "### SIGNAL DRIFT ###",
@@ -313,14 +301,6 @@
                                                                           "frame_03 :: recover"
                                                                       ],
                                                             "phoneMsg":  "I heard that distortion too."
-                                                        },
-                                             "konami":  {
-                                                            "lines":  [
-                                                                          "LEGACY ARCADE INTERRUPT RECEIVED.",
-                                                                          "30 extra process-lives granted.",
-                                                                          "Difficulty remains impossible."
-                                                                      ],
-                                                            "phoneMsg":  "Old code never really dies."
                                                         },
                                              "runner":  {
                                                             "lines":  [

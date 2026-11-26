@@ -1,0 +1,556 @@
+/* Global atmosphere stays mounted after the local puzzle interface closes. */
+.bill-takeover {
+  position: fixed;
+  z-index: 2200;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #ffe05b;
+  font-family: "Courier New", monospace;
+  isolation: isolate;
+  animation: billAtmosphereIn 760ms ease-out both;
+}
+
+.bill-takeover.is-restoring { animation: billAtmosphereOut 480ms ease-in both; }
+
+.bill-wallpaper {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Text is below icons and behind windows, never in the interactive overlay. */
+.bill-wallpaper-copy {
+  position: absolute;
+  inset: 174px 32px calc(var(--desktop-safe-bottom) + var(--hotline-safe-block)) 32px;
+  overflow: hidden;
+}
+
+.bill-dock-host {
+  position: absolute;
+  z-index: 110;
+  top: 174px;
+  right: 342px;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--desktop-safe-bottom) - 190px);
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ab8b21 #241b06;
+  color: #ffe05b;
+  font-family: "Courier New", monospace;
+}
+
+.bill-dock-host:empty { display: none; }
+
+.bill-dock-host-mode:has(.bill-session-controls:only-child) {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  width: min(248px, calc(100vw - 24px));
+  margin: 0;
+}
+
+.app-shell.is-bill-takeover:has(.bill-dock-host-mode .bill-session-controls:only-child) .arcade-shell {
+  padding-top: 80px;
+}
+
+.bill-puzzle-dock {
+  border: 1px solid #d5b944;
+  background: #1c1507;
+  box-shadow: inset 0 0 20px rgba(255, 221, 79, 0.12);
+}
+
+.bill-puzzle-panel {
+  transform-origin: 50% 20%;
+}
+
+.bill-puzzle-panel.is-entering { animation: billPuzzleIn 760ms ease-out both; }
+.bill-puzzle-panel.is-exiting { animation: billPuzzleOut 480ms ease-in both; pointer-events: none; }
+.bill-puzzle-dock.is-restoring { animation: billAtmosphereOut 480ms ease-in both; pointer-events: none; }
+.bill-puzzle-dock:has(.bill-puzzle-panel.is-entering) .bill-session-controls { animation: billAtmosphereIn 300ms 400ms both; }
+.app-shell:has(> .bill-takeover.is-restoring) .bill-wallpaper { animation: billAtmosphereOut 480ms ease-in both; }
+
+.bill-puzzle-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border-bottom: 1px solid #7e661e;
+  background: #2b2109;
+}
+
+.bill-puzzle-header h2 { margin: 0 0 5px; font: 700 16px/1.2 "Courier New", monospace; letter-spacing: 0.13em; }
+.bill-puzzle-header p { margin: 0; font: 700 10px/1.3 "Courier New", monospace; color: #d9c785; }
+
+.bill-puzzle-close {
+  flex: 0 0 32px;
+  min-height: 32px;
+  margin-left: auto;
+  border: 1px solid #c2a446;
+  background: #211905;
+  color: #fff1ae;
+  cursor: pointer;
+}
+
+.bill-takeover-static,
+.bill-takeover::before,
+.bill-takeover::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+}
+
+.bill-takeover-static {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255, 227, 68, 0.2) 0 1px, transparent 2px),
+    radial-gradient(circle at 81% 64%, rgba(255, 227, 68, 0.18) 0 1px, transparent 2px),
+    repeating-linear-gradient(120deg, transparent 0 54px, rgba(255, 217, 48, 0.08) 55px 56px, transparent 57px 108px);
+  background-size: 112px 92px, 166px 143px, auto;
+  mix-blend-mode: screen;
+  opacity: 0.68;
+}
+
+.bill-takeover::before {
+  background:
+    linear-gradient(115deg, transparent 0 43%, rgba(247, 197, 25, 0.08) 44% 45%, transparent 46% 100%),
+    linear-gradient(65deg, transparent 0 61%, rgba(247, 197, 25, 0.07) 62% 63%, transparent 64% 100%);
+  opacity: 0.75;
+}
+
+.bill-takeover::after {
+  background: repeating-linear-gradient(0deg, rgba(255, 225, 72, 0.035) 0 1px, transparent 1px 4px);
+  opacity: 0.58;
+}
+
+.bill-triangle-presence {
+  position: relative;
+  flex: 0 0 38px;
+  width: 38px;
+  aspect-ratio: 0.86;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  background: repeating-linear-gradient(90deg, #f7dc42 0 5px, #d2a91a 6px 8px);
+  box-shadow: 0 0 0 2px #161000, 0 0 21px rgba(255, 224, 60, 0.65);
+  opacity: 0.78;
+  transform-origin: 50% 70%;
+  animation: billPresenceSway 12s ease-in-out infinite;
+}
+
+.bill-puzzle-panel.is-entering .bill-triangle-presence { animation: billEmblemIn 500ms 80ms ease-out both; }
+
+.bill-triangle-eye,
+.bill-zodiac-eye {
+  position: absolute;
+  display: block;
+  border: 2px solid #110d05;
+  border-radius: 50%;
+  background: #fdf8cb;
+  box-shadow: 0 0 10px rgba(255, 245, 184, 0.78);
+}
+
+.bill-triangle-eye {
+  top: 38%;
+  left: 25%;
+  width: 50%;
+  height: 28%;
+}
+
+.bill-triangle-eye::after,
+.bill-zodiac-eye::after {
+  position: absolute;
+  top: 10%;
+  bottom: 10%;
+  left: 43%;
+  width: 14%;
+  content: "";
+  background: #080704;
+}
+
+.bill-coded-fragment,
+.bill-anomaly {
+  position: absolute;
+  margin: 0;
+  color: #ffe65a;
+  font: 700 11px/1 "Courier New", monospace;
+  letter-spacing: 0.18em;
+  opacity: 0;
+  text-shadow: 0 0 8px rgba(255, 221, 55, 0.72);
+  will-change: opacity, transform;
+  animation: billMessageIntrusion 14s steps(2, end) infinite;
+}
+
+.bill-coded-fragment-one { top: 6%; right: 12%; animation-delay: -2s; }
+.bill-coded-fragment-two { top: 62%; left: 18%; animation-delay: -7s; }
+.bill-coded-fragment-three { right: 22%; bottom: 8%; animation-delay: -11s; }
+.bill-anomaly-one { top: 42%; right: 7%; animation-delay: -3.5s; }
+.bill-anomaly-two { top: 73%; left: 38%; animation-delay: -8.4s; }
+.bill-anomaly-three { top: 33%; left: 43%; animation-delay: -12.2s; }
+
+.bill-zodiac {
+  --bill-wheel-size: 320px;
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px 10px 12px;
+  color: #ffe06b;
+  text-align: center;
+}
+
+.bill-zodiac-wheel {
+  position: relative;
+  width: var(--bill-wheel-size);
+  height: var(--bill-wheel-size);
+  border: 2px solid rgba(255, 225, 91, 0.76);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 222, 54, 0.17) 0 16%, rgba(20, 14, 2, 0.8) 17% 46%, rgba(255, 223, 76, 0.11) 47% 48%, transparent 49%);
+  box-shadow: 0 0 16px rgba(255, 219, 38, 0.22), inset 0 0 15px rgba(255, 224, 79, 0.12);
+}
+
+.bill-puzzle-panel.is-entering .bill-zodiac { animation: billWheelIn 500ms 180ms ease-out both; }
+
+.bill-zodiac-wheel::before {
+  position: absolute;
+  inset: 24%;
+  content: "";
+  border: 1px dashed #8e772d;
+  border-radius: 50%;
+  animation: billZodiacTurn 42s linear infinite;
+  pointer-events: none;
+}
+
+.bill-zodiac-symbol {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  width: 52px;
+  min-height: 46px;
+  border: 1px solid #a78918;
+  padding: 4px 2px;
+  background: #181204;
+  color: #f4df8b;
+  font: 700 11px/1 "Courier New", monospace;
+  cursor: pointer;
+  transform: translate(-50%, -50%) rotate(var(--bill-angle)) translateY(calc(var(--bill-wheel-size) * -0.39)) rotate(calc(var(--bill-angle) * -1));
+}
+
+.bill-zodiac-symbol svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.bill-zodiac-symbol:disabled { cursor: default; }
+
+.bill-zodiac-symbol:hover:not(:disabled),
+.bill-zodiac-symbol:focus-visible,
+.bill-zodiac-symbol.is-marked {
+  border-color: #fff1a4;
+  background: #6c5610;
+  color: #fff9c7;
+  outline: none;
+  box-shadow: 0 0 8px rgba(255, 232, 89, 0.7);
+}
+
+.bill-zodiac-eye {
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+}
+
+.bill-zodiac > p {
+  margin: 0;
+  padding: 3px 4px;
+  border: 1px solid rgba(255, 225, 91, 0.54);
+  background: rgba(24, 17, 3, 0.88);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.bill-restore-control {
+  border: 1px solid #fedf4c;
+  min-height: 34px;
+  padding: 6px 8px;
+  background: rgba(35, 26, 2, 0.92);
+  color: #fff0a1;
+  font: 700 10px/1 "Courier New", monospace;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: 0 0 11px rgba(255, 215, 51, 0.3);
+}
+
+.bill-session-controls {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid #7e661e;
+  background: #1c1507;
+  color: #d2bf7e;
+  font: 700 10px/1.3 "Courier New", monospace;
+}
+
+.bill-session-controls > span { max-width: 16ch; }
+.bill-restore-control:disabled { cursor: wait; }
+.bill-puzzle-close:hover:not(:disabled),
+.bill-puzzle-close:focus-visible { background: #806911; outline: 1px dotted #fff8c6; outline-offset: 2px; }
+
+.bill-restore-control:hover,
+.bill-restore-control:focus-visible {
+  background: #806911;
+  color: #fff;
+  outline: 1px dotted #fff8c6;
+  outline-offset: 2px;
+}
+
+.bill-puzzle-panel.is-solved .bill-zodiac-wheel {
+  border-color: #8ce9ff;
+  box-shadow: 0 0 18px rgba(110, 240, 255, 0.45), inset 0 0 16px rgba(105, 232, 255, 0.22);
+}
+
+.bill-completion-card {
+  position: absolute;
+  inset: 12px;
+  display: grid;
+  place-content: center;
+  gap: 20px;
+  border: 1px solid #d9be55;
+  padding: 20px;
+  background: rgba(17, 13, 3, 0.96);
+  color: #fff4be;
+  outline: none;
+  animation: billWheelIn 500ms ease-out both;
+}
+
+.bill-completion-card strong { font-size: 16px; letter-spacing: 0.1em; }
+.bill-completion-card p { margin: 0; font: 700 19px/1.5 "Courier New", monospace; overflow-wrap: anywhere; }
+.bill-completion-card > span { font-size: 10px; line-height: 1.5; color: #cfbd7d; }
+
+/* The underlying UI remains usable, but visibly sits in Bill's palette. */
+.app-shell.is-bill-takeover .desktop .win98-titlebar {
+  background: linear-gradient(90deg, #211800, #80620d 55%, #2a1c00);
+}
+
+.app-shell.is-bill-takeover .desktop .win98-window {
+  box-shadow: 3px 3px 0 #281d00, 0 0 13px rgba(255, 218, 50, 0.28);
+}
+
+.app-shell.is-bill-takeover .desktop .taskbar {
+  background: #b99016;
+  border-top-color: #fff1a3;
+  color: #1d1600;
+}
+
+.app-shell.is-bill-takeover .desktop .taskbar-label,
+.app-shell.is-bill-takeover .desktop .taskbar-tab {
+  background: #d8b225;
+  color: #1a1300;
+  border-color: #765d08 #fff0a3 #fff0a3 #765d08;
+}
+
+.app-shell.is-bill-takeover .desktop .desktop-icon-label {
+  text-shadow: 1px 1px 0 #210f00, 0 0 6px rgba(255, 218, 45, 0.7);
+}
+
+.app-shell.is-bill-takeover .desktop .taskbar-label-wrap::after {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  padding: 2px 4px;
+  border: 1px solid rgba(255, 231, 88, 0.72);
+  background: rgba(33, 24, 0, 0.86);
+  color: #ffe75d;
+  content: "ELOO LV ZDWFKLQJ";
+  font: 700 7px/1 "Courier New", monospace;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  pointer-events: none;
+  animation: billTaskbarWhisper 17s steps(2, end) infinite;
+  white-space: nowrap;
+}
+
+.app-shell.is-bill-takeover .desktop .system-panel {
+  border-color: #2a2000;
+  background: #f3df83;
+  box-shadow: 3px 3px 0 #735d0d, 0 0 12px rgba(255, 218, 40, 0.35);
+}
+
+.app-shell.is-bill-takeover .desktop .desktop-icon:nth-child(3n) {
+  animation: billIconTwitch 9s steps(2, end) infinite;
+}
+
+.app-shell.is-bill-takeover .arcade-shell {
+  filter: sepia(0.28) saturate(1.22) contrast(1.04);
+}
+
+@keyframes billPresenceSway {
+  0%, 100% { transform: rotate(-2deg) translate3d(0, 0, 0); }
+  48% { transform: rotate(2deg) translate3d(2px, -2px, 0); }
+  52% { transform: rotate(-3deg) translate3d(-2px, 1px, 0); }
+}
+
+@keyframes billMessageIntrusion {
+  0%, 9%, 100% { opacity: 0; transform: translate3d(0, 0, 0); }
+  10%, 15% { opacity: 0.77; transform: translate3d(2px, 0, 0); }
+  16% { opacity: 0.16; transform: translate3d(-4px, 1px, 0); }
+  18%, 21% { opacity: 0.7; transform: translate3d(0, 0, 0); }
+  22% { opacity: 0; }
+}
+
+@keyframes billZodiacTurn { to { transform: rotate(360deg); } }
+
+@keyframes billAtmosphereIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes billAtmosphereOut {
+  to { opacity: 0; }
+}
+
+@keyframes billPuzzleIn {
+  0% { opacity: 0; transform: scale(0.9) skewY(2deg); }
+  24% { opacity: 0.75; transform: scale(1.015) translateX(-4px); }
+  36% { opacity: 0.45; transform: scale(0.99) translateX(3px); }
+  60%, 100% { opacity: 1; transform: none; }
+}
+
+@keyframes billEmblemIn {
+  from { opacity: 0; transform: translateY(-12px) rotate(-12deg); }
+  to { opacity: 0.78; transform: none; }
+}
+
+@keyframes billWheelIn {
+  from { opacity: 0; transform: scale(0.86) rotate(-6deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes billPuzzleOut {
+  0% { opacity: 1; transform: none; }
+  22% { opacity: 0.85; transform: translateX(3px) skewX(-1deg); }
+  48% { opacity: 0.5; transform: scale(0.96) translateX(-3px); }
+  100% { opacity: 0; transform: scale(0.84) translateY(12px); }
+}
+
+@keyframes billIconTwitch {
+  0%, 87%, 100% { transform: translate3d(0, 0, 0); }
+  88% { transform: translate3d(-2px, 1px, 0); }
+  90% { transform: translate3d(2px, -1px, 0); }
+  92% { transform: translate3d(0, 0, 0); }
+}
+
+@keyframes billTaskbarWhisper {
+  0%, 67%, 100% { opacity: 0; }
+  68%, 76% { opacity: 0.92; }
+  77% { opacity: 0; }
+}
+
+@media (max-width: 1024px) {
+  .desktop:has(.bill-puzzle-dock) {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: 12px calc(var(--desktop-safe-bottom) + 12px);
+  }
+
+  .desktop:has(.bill-puzzle-dock) .desktop-icons {
+    padding-bottom: 12px;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .desktop:has(.bill-puzzle-dock) .taskbar { position: fixed; }
+
+  .bill-dock-host {
+    position: relative;
+    top: auto;
+    right: auto;
+    max-height: calc(100dvh - var(--desktop-safe-bottom) - 32px);
+    margin: 12px 0 calc(var(--desktop-safe-bottom) + 20px) 20px;
+    overflow: auto;
+    scroll-padding-block: 12px 62px;
+  }
+
+  .bill-dock-host-mode {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+    max-height: calc(100dvh - var(--desktop-safe-bottom) - var(--hotline-safe-block) - 80px);
+    overflow: auto;
+    margin: 0;
+  }
+
+  .bill-wallpaper-copy { top: 300px; }
+}
+
+@media (max-width: 768px) {
+  .desktop:has(.bill-puzzle-dock) {
+    scroll-padding-bottom: calc(var(--desktop-safe-bottom) + 180px);
+  }
+
+  .bill-dock-host {
+    max-height: calc(100dvh - var(--desktop-safe-bottom) - 200px);
+    margin: 12px auto calc(var(--desktop-safe-bottom) + 200px);
+  }
+
+  .bill-dock-host-mode { margin: 0; }
+}
+
+@media (max-width: 420px) {
+  .bill-dock-host { width: calc(100% - 24px); }
+  .bill-zodiac { --bill-wheel-size: 264px; padding-inline: 6px; }
+  .bill-zodiac-symbol { width: 46px; min-height: 44px; font-size: 10px; }
+  .bill-puzzle-header { gap: 8px; padding-inline: 8px; }
+  .bill-puzzle-header h2 { font-size: 14px; }
+  .bill-puzzle-header p { font-size: 9px; }
+  .bill-completion-card { padding: 12px; gap: 15px; }
+  .bill-completion-card p { font-size: 16px; }
+}
+
+@media (max-width: 319px) {
+  .bill-zodiac { --bill-wheel-size: 230px; }
+  .bill-zodiac-symbol { width: 40px; min-height: 38px; font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bill-triangle-presence,
+  .bill-coded-fragment,
+  .bill-anomaly,
+  .bill-zodiac-wheel::before,
+  .bill-takeover,
+  .bill-takeover.is-restoring,
+  .bill-puzzle-panel,
+  .bill-puzzle-panel.is-entering,
+  .bill-puzzle-panel.is-exiting,
+  .bill-puzzle-panel .bill-triangle-presence,
+  .bill-puzzle-panel.is-entering .bill-triangle-presence,
+  .bill-puzzle-panel .bill-zodiac,
+  .bill-puzzle-panel.is-entering .bill-zodiac,
+  .bill-completion-card,
+  .bill-puzzle-dock .bill-session-controls,
+  .bill-puzzle-dock:has(.bill-puzzle-panel.is-entering) .bill-session-controls,
+  .app-shell .bill-wallpaper,
+  .app-shell:has(> .bill-takeover.is-restoring) .bill-wallpaper,
+  .bill-puzzle-dock.is-restoring,
+  .app-shell.is-bill-takeover .desktop .desktop-icon:nth-child(3n) {
+    animation: none;
+  }
+
+  .app-shell.is-bill-takeover .desktop .taskbar-label-wrap::after {
+    animation: none;
+    opacity: 0.72;
+  }
+
+  .bill-coded-fragment-one { opacity: 0.7; }
+
+  .bill-puzzle-panel.is-exiting,
+  .bill-takeover.is-restoring { opacity: 0; }
+}

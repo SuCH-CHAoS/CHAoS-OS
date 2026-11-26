@@ -1,10 +1,9 @@
 import {
   getContentDatabase,
   hasWebsiteContentShape,
-  jsonResponse
+  jsonResponse,
+  readWebsiteContentRecord
 } from '../../cloudflare/admin.js'
-
-const CONTENT_ID = 'main'
 
 export async function onRequestGet(context) {
   const database = getContentDatabase(context.env)
@@ -14,10 +13,7 @@ export async function onRequestGet(context) {
   }
 
   try {
-    const record = await database
-      .prepare('SELECT content, updated_at FROM website_content WHERE id = ? LIMIT 1')
-      .bind(CONTENT_ID)
-      .first()
+    const record = await readWebsiteContentRecord(database)
 
     if (!record) {
       return jsonResponse({ content: null, updatedAt: null })

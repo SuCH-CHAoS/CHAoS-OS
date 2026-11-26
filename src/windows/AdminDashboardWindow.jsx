@@ -469,9 +469,17 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   )
 
   const editorValue = rawDrafts[activeSection.id] ?? serializedSectionValue
+  const sectionContentDirty = useMemo(
+    () => !deepJsonEqual(activeSectionValue, savedSectionValue),
+    [activeSectionValue, savedSectionValue]
+  )
+  const contentDirty = useMemo(
+    () => !deepJsonEqual(draftContent, savedContent),
+    [draftContent, savedContent]
+  )
   const activeSectionDirty = rawDrafts[activeSection.id] !== undefined
-    || !deepJsonEqual(activeSectionValue, savedSectionValue)
-  const isDirty = !deepJsonEqual(draftContent, savedContent) || Object.keys(rawDrafts).length > 0
+    || sectionContentDirty
+  const isDirty = contentDirty || Object.keys(rawDrafts).length > 0
   const canUseRemoteContent = remoteStatus.configured && isAllowedAdminSession(adminSession)
   const storageLabel = canUseRemoteContent ? REMOTE_CONTENT_LABEL : ADMIN_FILE_LABEL
   const needsRemoteLogin = remoteStatus.configured && !canUseRemoteContent
@@ -860,6 +868,12 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
         </button>
       </div>
 
+      <label className="admin-section-picker">
+        Section
+        <select value={activeSection.id} onChange={event => handleSelectSection(event.target.value)}>
+          {ADMIN_SECTIONS.map(section => <option key={section.id} value={section.id}>{section.label}</option>)}
+        </select>
+      </label>
       <div className="admin-dashboard-body">
         <aside className="admin-dashboard-sidebar">
           <div className="admin-pane-titlebar">

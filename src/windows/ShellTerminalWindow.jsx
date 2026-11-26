@@ -26,9 +26,15 @@ function TypedLineList({
   lines,
   className,
   lineClassName,
+  onComplete,
   onProgress
 }) {
   const [typingState, setTypingState] = useState(() => getInitialTypingState(lines))
+  const onCompleteRef = useRef(onComplete)
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete
+  }, [onComplete])
 
   useEffect(() => {
     let timeoutId
@@ -59,6 +65,7 @@ function TypedLineList({
             activeLineIndex: -1
           })
           onProgress?.()
+          onCompleteRef.current?.()
           return
         }
 
@@ -94,6 +101,7 @@ function TypedLineList({
           visibleLines: [...nextVisibleLines],
           activeLineIndex: -1
         })
+        onCompleteRef.current?.()
         return
       }
 
@@ -136,6 +144,7 @@ function ShellTerminalWindow({
   onClose,
   onOpenProjectWindow,
   onPrivateCommand,
+  onExperienceRequest,
   setHotlineMsg
 }) {
   const [history, setHistory] = useState(() => getInitialTerminalLines())
@@ -143,6 +152,7 @@ function ShellTerminalWindow({
   const [view, setView] = useState('terminal')
   const [glitching, setGlitching] = useState(false)
   const [surfaceVersion, setSurfaceVersion] = useState(0)
+  const [pendingExperience, setPendingExperience] = useState(null)
 
   const outputRef = useRef(null)
   const inputRef = useRef(null)
@@ -171,19 +181,14 @@ function ShellTerminalWindow({
     inputRef.current?.blur()
   }, [active])
 
-  useEffect(() => {
-    outputRef.current?.scrollTo({
-      top: outputRef.current.scrollHeight,
-      behavior: 'auto'
-    })
-  }, [history, view])
-
   const scrollOutputToBottom = useCallback(() => {
     outputRef.current?.scrollTo({
       top: outputRef.current.scrollHeight,
       behavior: 'auto'
     })
   }, [])
+
+  useEffect(scrollOutputToBottom, [history, view, scrollOutputToBottom])
 
   useEffect(() => () => {
     clearTimeout(glitchTimerRef.current)
@@ -201,6 +206,13 @@ function ShellTerminalWindow({
     }, 220)
   }, [])
 
+  const launchPendingExperience = useCallback(() => {
+    if (!pendingExperience) return
+
+    setPendingExperience(null)
+    onExperienceRequest?.(pendingExperience.key, pendingExperience.options)
+  }, [onExperienceRequest, pendingExperience])
+
   const openProject = useCallback((project) => {
     onOpenProjectWindow?.(project.kind, project)
     setView('terminal')
@@ -216,6 +228,8 @@ function ShellTerminalWindow({
     const trimmed = rawCommand.trim()
     const lowerCommand = trimmed.toLowerCase()
     const normalizedCommand = lowerCommand.replace(/[^a-z0-9]/g, '')
+
+    setPendingExperience(null)
 
     if (!trimmed) {
       setHotlineMsg?.('No command entered.')
@@ -310,6 +324,7 @@ function ShellTerminalWindow({
       setView('terminal')
       replaceOutput(getSpecialChannelLines())
       setHotlineMsg?.(getSpecialChannelPhoneMsg())
+      setPendingExperience({ key: 'love' })
       return
     }
 
@@ -324,6 +339,9 @@ function ShellTerminalWindow({
         triggerGlitch()
       }
       setHotlineMsg?.(egg.phoneMsg)
+      if (easterEggKey !== 'eggs') {
+        setPendingExperience({ key: easterEggKey })
+      }
       return
     }
 
@@ -385,6 +403,7 @@ function ShellTerminalWindow({
                 lines={history}
                 className="shell-window-lines"
                 lineClassName="shell-window-line"
+                onComplete={launchPendingExperience}
                 onProgress={scrollOutputToBottom}
               />
             )}

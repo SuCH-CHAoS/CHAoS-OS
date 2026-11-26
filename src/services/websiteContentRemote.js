@@ -1,23 +1,13 @@
-const CONTENT_API_PATH = '/api/content'
-const ADMIN_CONTENT_API_PATH = '/__chaos-admin/content'
-const ADMIN_ASSET_API_PATH = '/__chaos-admin/assets'
-const ADMIN_SESSION_API_PATH = '/__chaos-admin/session'
+import {
+  CONTENT_API_PATH,
+  ADMIN_CONTENT_API_PATH,
+  ADMIN_ASSET_API_PATH,
+  ADMIN_SESSION_API_PATH,
+  MAX_ASSET_FILE_SIZE,
+  hasWebsiteContentShape
+} from '../shared/websiteContentContract.js'
 
-function isPlainObject(value) {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
-}
-
-export function hasWebsiteContentShape(content) {
-  return (
-    isPlainObject(content) &&
-    isPlainObject(content.desktop) &&
-    isPlainObject(content.about) &&
-    isPlainObject(content.socials) &&
-    isPlainObject(content.applications) &&
-    isPlainObject(content.shell) &&
-    isPlainObject(content.arcade)
-  )
-}
+export { hasWebsiteContentShape } from '../shared/websiteContentContract.js'
 
 export function getRemoteContentStatus() {
   return {
@@ -99,7 +89,7 @@ export async function uploadWebsiteAsset(file, folder = 'website') {
     throw new Error('Choose a file to upload.')
   }
 
-  if (file.size > 12 * 1024 * 1024) {
+  if (file.size > MAX_ASSET_FILE_SIZE) {
     throw new Error('Files must be 12 MB or smaller.')
   }
 

@@ -18,6 +18,7 @@ function ApplicationsExplorerWindow({
 
   const [activeCategoryId, setActiveCategoryId] = useState('')
   const [selectedNodeKey, setSelectedNodeKey] = useState('')
+  const [treeOpen, setTreeOpen] = useState(false)
 
   const activeCategory = applicationsCategories.find((category) => category.id === activeCategoryId) ?? null
   const selectedProject = activeCategory?.projects.find(
@@ -89,7 +90,7 @@ function ApplicationsExplorerWindow({
   }
 
   return (
-    <div className="applications-explorer-shell">
+    <div className={`applications-explorer-shell ${treeOpen ? 'is-tree-open' : ''}`.trim()}>
       <div className="applications-explorer-addressbar">
         <button
           type="button"
@@ -99,12 +100,15 @@ function ApplicationsExplorerWindow({
         >
           Up
         </button>
+        <button type="button" className="applications-toolbar-button applications-tree-switch" aria-expanded={treeOpen} aria-controls="applications-folders" onClick={() => setTreeOpen(value => !value)}>
+          Folders
+        </button>
         <span className="applications-address-label">Address</span>
         <div className="applications-address-field">{explorerPath}</div>
       </div>
 
       <div className="applications-explorer-body">
-        <aside className="applications-explorer-sidebar">
+        <aside id="applications-folders" className="applications-explorer-sidebar">
           <div className="applications-pane-titlebar">Folders</div>
           <div className="applications-sidebar-surface">
             <div className="applications-drive-block">

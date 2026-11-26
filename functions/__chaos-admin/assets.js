@@ -6,8 +6,8 @@ import {
   safeAssetFolder,
   safeAssetName
 } from '../../cloudflare/admin.js'
+import { MAX_ASSET_FILE_SIZE } from '../../src/shared/websiteContentContract.js'
 
-const MAX_FILE_SIZE = 12 * 1024 * 1024
 const ALLOWED_CONTENT_TYPES = new Set([
   'application/msword',
   'application/pdf',
@@ -45,7 +45,7 @@ export async function onRequestPost(context) {
     return jsonResponse({ error: 'Choose a file to upload.' }, 400)
   }
 
-  if (file.size > MAX_FILE_SIZE) {
+  if (file.size > MAX_ASSET_FILE_SIZE) {
     return jsonResponse({ error: 'Files must be 12 MB or smaller.' }, 400)
   }
 

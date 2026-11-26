@@ -481,15 +481,6 @@
   }
 }
 
-@keyframes shellSurfaceReveal {
-  0% {
-    clip-path: inset(0 0 100% 0);
-  }
-  100% {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
 @keyframes shellCaretBlink {
   0% {
     opacity: 1;
@@ -500,12 +491,6 @@
 }
 
 @media (max-width: 900px) {
-  .win98-window.shell-terminal-window,
-  .win98-window.shell-project-window {
-    width: calc(100vw - 24px);
-    height: calc(100dvh - 92px);
-  }
-
   .shell-project-grid {
     grid-template-columns: 1fr;
   }
@@ -545,7 +530,7 @@
 
   .shell-window-inputbar {
     gap: 8px;
-    padding-right: var(--hotline-safe-inline);
+    padding-right: 10px;
   }
 
   .shell-window-prompt {
@@ -553,13 +538,12 @@
     overflow-wrap: anywhere;
   }
 
-  .shell-window-input,
   .shell-window-line,
-  .shell-window-panel-row,
   .shell-project-copy,
   .shell-project-list {
     font-size: 12px;
   }
+  .shell-window-input { font-size: 16px; min-height: 44px; }
 }
 
 @media (max-width: 480px) {
@@ -576,7 +560,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 5px;
-    padding: 8px var(--hotline-safe-inline) 8px 8px;
+    padding: 8px;
   }
 
   .shell-window-input {

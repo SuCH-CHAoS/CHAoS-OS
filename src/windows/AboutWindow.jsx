@@ -1,32 +1,7 @@
-import { useState } from 'react'
+import FallbackImage from '../components/FallbackImage'
 import '../styles/about-window.css'
 import profilePhoto from '../assets/images/profile.jpg'
 import websiteContent from '../data/websiteContent'
-
-function AboutProfileImage({
-  src,
-  fallbackSrc,
-  alt
-}) {
-  const [failedPaths, setFailedPaths] = useState([])
-  const resolvedSrc = src && !failedPaths.includes(src)
-    ? src
-    : (fallbackSrc && !failedPaths.includes(fallbackSrc) ? fallbackSrc : '')
-
-  if (!resolvedSrc) {
-    return null
-  }
-
-  return (
-    <img
-      src={resolvedSrc}
-      alt={alt}
-      onError={() => setFailedPaths((prev) => (
-        prev.includes(resolvedSrc) ? prev : [...prev, resolvedSrc]
-      ))}
-    />
-  )
-}
 
 function AboutWindow() {
   const about = websiteContent.about
@@ -40,7 +15,7 @@ function AboutWindow() {
         {/* LEFT PROFILE PANEL */}
         <div className="about-profile">
           <div className="about-photo">
-            <AboutProfileImage
+            <FallbackImage
               src={resolvedProfilePhoto}
               fallbackSrc={profilePhoto}
               alt={about.name}

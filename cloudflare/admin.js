@@ -1,7 +1,10 @@
+export { hasWebsiteContentShape } from '../src/shared/websiteContentContract.js'
+
 const textEncoder = new TextEncoder()
 const textDecoder = new TextDecoder()
 
 export const ADMIN_COOKIE_NAME = 'chaos_admin'
+export const CONTENT_ID = 'main'
 const ADMIN_SESSION_TTL_SECONDS = 30 * 60
 
 export function jsonResponse(body, status = 200, headers = {}) {
@@ -18,16 +21,15 @@ export function getContentDatabase(env) {
   return env.CHAOS_CONTENT_DB ?? null
 }
 
-export function getAssetBucket(env) {
-  return env.CHAOS_ASSETS ?? null
+export function readWebsiteContentRecord(database) {
+  return database
+    .prepare('SELECT content, updated_at FROM website_content WHERE id = ? LIMIT 1')
+    .bind(CONTENT_ID)
+    .first()
 }
 
-export function hasWebsiteContentShape(content) {
-  return Boolean(content) &&
-    typeof content === 'object' &&
-    !Array.isArray(content) &&
-    ['desktop', 'about', 'socials', 'applications', 'shell', 'arcade']
-      .every((key) => Boolean(content[key]) && typeof content[key] === 'object' && !Array.isArray(content[key]))
+export function getAssetBucket(env) {
+  return env.CHAOS_ASSETS ?? null
 }
 
 export function getAdminSessionCookie(request) {

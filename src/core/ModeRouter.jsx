@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useState } from 'react'
 import { modes } from './ModeRegistry'
+import { BillCipherWallpaper } from '../experiences/BillCipherTakeover'
 
-function ModeRouter({ activeModeId, onExit, setHotlineMsg }) {
+function ModeRouter({ activeModeId, modeOptions, onExit, setHotlineMsg, billTakeover, billDockRef }) {
   const activeMode = modes.find(m => m.id === activeModeId)
   const modeId = activeMode?.id ?? ''
   const LoaderComponent = activeMode?.loader ?? null
@@ -41,16 +42,19 @@ function ModeRouter({ activeModeId, onExit, setHotlineMsg }) {
         background: '#0b0f0c'
       }}
     >
+      {billTakeover && <BillCipherWallpaper />}
       {showLoader && LoaderComponent ? (
         <LoaderComponent />
       ) : (
         <Suspense fallback={loaderFallback}>
           <ModeComponent
+            modeOptions={modeOptions}
             onExit={onExit}
             setHotlineMsg={setHotlineMsg}
           />
         </Suspense>
       )}
+      <div ref={billDockRef} className="bill-dock-host bill-dock-host-mode" />
     </div>
   )
 }

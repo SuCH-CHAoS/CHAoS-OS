@@ -1,17 +1,3 @@
-.win98-window.admin-dashboard-window {
-  width: min(1040px, calc(100vw - 32px));
-  height: min(680px, calc(100dvh - 92px));
-}
-
-.win98-content.admin-window-content {
-  width: 100%;
-  height: calc(100% - 20px);
-  max-height: none;
-  padding: 0;
-  overflow: hidden;
-  background: #c0c0c0;
-}
-
 .admin-fullscreen-overlay {
   position: fixed;
   inset: 0;
@@ -111,6 +97,8 @@
   overflow: hidden;
 }
 
+.admin-section-picker { display: none; }
+
 .admin-toolbar,
 .admin-dashboard-status {
   min-height: 30px;
@@ -125,11 +113,6 @@
 .admin-toolbar {
   border-top: 1px solid #ffffff;
   border-bottom: 1px solid #808080;
-}
-
-.admin-toolbar-label {
-  font-size: 11px;
-  font-weight: 700;
 }
 
 .admin-toolbar-brand {
@@ -929,28 +912,31 @@
 
 @media (max-width: 768px) {
   .admin-fullscreen-overlay {
-    padding: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
 
   .admin-dashboard-body {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(150px, 28dvh) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 4px;
     padding: 4px;
   }
-
-  .admin-dashboard-status,
-  .admin-toolbar {
-    grid-template-columns: 1fr;
-  }
+  .admin-dashboard-sidebar { display: none; }
+  .admin-section-picker { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 12px; }
+  .admin-section-picker select { flex: 1; min-width: 0; min-height: 44px; font-size: 16px; }
 
   .admin-dashboard-status {
     display: none;
   }
 
   .admin-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 4px;
   }
+  .admin-toolbar-brand { min-width: 0; white-space: normal; }
+  .admin-toolbar-field { grid-column: 1 / -1; grid-row: 2; }
+  .admin-toolbar-badge { display: none; }
+  .admin-toolbar-button, .admin-mode-button, .admin-mini-button { min-height: 40px; }
 
   .admin-toolbar-brand,
   .admin-toolbar-badge {
@@ -974,8 +960,17 @@
   }
 
   .admin-structured-layout {
-    grid-template-rows: minmax(132px, 24dvh) minmax(0, 1fr);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
+  .admin-editor-surface { display: block; overflow: auto; overscroll-behavior: contain; }
+  .admin-structured-sidebar, .admin-structured-form { flex: 0 0 auto; overflow: visible; }
+  .admin-structured-sidebar .admin-structured-surface { max-height: 140px; overflow: auto; }
+  .admin-structured-form .admin-structured-surface { flex: none; overflow: visible; }
+  .admin-field-input, .admin-field-select, .admin-field-textarea { font-size: 16px; min-height: 44px; }
+  .admin-editor-textarea { min-height: 240px; font-size: 16px; }
+  .admin-login-card { margin-block: 8px; }
 
   .admin-home-actions {
     grid-template-columns: 1fr;
@@ -983,15 +978,10 @@
 }
 
 @media (max-width: 480px) {
-  .admin-toolbar-label,
   .admin-toolbar-badge,
   .admin-pane-caption,
   .admin-editor-hint {
     display: none;
-  }
-
-  .admin-dashboard-body {
-    grid-template-rows: minmax(118px, 24dvh) minmax(0, 1fr);
   }
 
   .admin-editor-surface,
@@ -1009,7 +999,7 @@
   .admin-field-input,
   .admin-field-select,
   .admin-field-textarea {
-    font-size: 12px;
+    font-size: 16px;
     padding: 7px;
   }
 }

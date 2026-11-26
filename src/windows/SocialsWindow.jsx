@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import FallbackImage from '../components/FallbackImage'
 import '../styles/socials-window.css'
 import githubIcon from '../assets/icons/github.png'
 import linkedinIcon from '../assets/icons/linkedin.png'
@@ -9,31 +9,6 @@ const socialIconMap = {
   github: githubIcon,
   linkedin: linkedinIcon,
   email: emailIcon
-}
-
-function SocialIcon({
-  src,
-  fallbackSrc,
-  alt
-}) {
-  const [failedPaths, setFailedPaths] = useState([])
-  const resolvedSrc = src && !failedPaths.includes(src)
-    ? src
-    : (fallbackSrc && !failedPaths.includes(fallbackSrc) ? fallbackSrc : '')
-
-  if (!resolvedSrc) {
-    return null
-  }
-
-  return (
-    <img
-      src={resolvedSrc}
-      alt={alt}
-      onError={() => setFailedPaths((prev) => (
-        prev.includes(resolvedSrc) ? prev : [...prev, resolvedSrc]
-      ))}
-    />
-  )
 }
 
 function SocialsWindow() {
@@ -52,7 +27,7 @@ function SocialsWindow() {
             target={link.href.startsWith('mailto:') ? undefined : '_blank'}
             rel={link.href.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
           >
-            <SocialIcon
+            <FallbackImage
               src={link.iconPath || socialIconMap[link.iconKey]}
               fallbackSrc={socialIconMap[link.iconKey]}
               alt={link.label}

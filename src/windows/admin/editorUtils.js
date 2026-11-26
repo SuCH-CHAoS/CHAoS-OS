@@ -1,3 +1,5 @@
+export const PUBLIC_ASSET_HINT = 'Use a public path, e.g. /images/website/file.png. Leave blank to use the built-in fallback.'
+
 export function cloneJsonValue(value) {
   if (value === undefined) {
     return undefined
@@ -18,16 +20,24 @@ export function getValueAtPath(source, path) {
   return path.reduce((value, key) => value?.[key], source)
 }
 
+function copyPathContainer(value) {
+  if (Array.isArray(value)) return [...value]
+  return value && typeof value === 'object' ? { ...value } : value
+}
+
 export function setValueAtPath(source, path, nextValue) {
   if (!path.length) {
     return cloneJsonValue(nextValue)
   }
 
-  const nextSource = cloneJsonValue(source)
+  // Copy only the edited branch; untouched JSON sections can retain their identity.
+  const nextSource = copyPathContainer(source)
   let cursor = nextSource
 
   for (let index = 0; index < path.length - 1; index += 1) {
-    cursor = cursor[path[index]]
+    const key = path[index]
+    cursor[key] = copyPathContainer(cursor[key])
+    cursor = cursor[key]
   }
 
   cursor[path[path.length - 1]] = cloneJsonValue(nextValue)

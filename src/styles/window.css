@@ -19,15 +19,20 @@
   overflow: hidden;
   translate: 0 0;
   transform-origin: center;
-  animation: crtWindowPowerOn 220ms steps(5, end) both;
+  animation: crtWindowPowerOn var(--window-animation-duration, 220ms) steps(8, end) both;
 }
 
 .win98-window.active {
   z-index: 50;
 }
 
-.win98-window.is-dragging {
+/* Power-on is a one-time event, not a focus or restore effect. */
+.win98-window.has-played-open:not(.is-minimizing):not(.is-closing) {
   animation: none;
+}
+
+.win98-window.is-dragging {
+  animation-play-state: paused;
   cursor: move;
   user-select: none;
   will-change: translate;
@@ -36,16 +41,19 @@
 .win98-window.is-minimizing,
 .win98-window.is-closing {
   pointer-events: none;
-  will-change: transform, clip-path;
+  will-change: transform;
 }
 
 .win98-window.is-minimizing {
-  animation: win98WindowMinimize 160ms steps(4, end) forwards;
+  transform-origin: center bottom;
+  animation: win98WindowMinimize 160ms steps(8, end) both;
 }
 
 .win98-window.is-closing {
-  animation: crtWindowPowerOff 220ms steps(5, end) forwards;
+  animation: crtWindowPowerOff var(--window-animation-duration, 220ms) steps(10, end) both;
 }
+
+.win98-window.is-closed { visibility: hidden; pointer-events: none; animation: none; }
 
 /* =========================
    TITLE BAR
@@ -200,39 +208,34 @@ body.window-drag-active * {
 
 @keyframes win98WindowMinimize {
   0% {
-    clip-path: inset(0 0 0 0);
     transform: scale(1);
   }
   45% {
-    clip-path: inset(0 0 58% 0);
-    transform: scale(1, 0.42);
+    transform: translateY(6px) scale(0.8, 0.45);
   }
   100% {
-    clip-path: inset(0 0 96% 0);
-    transform: translateY(18px) scale(0.42, 0.04);
+    transform: translateY(18px) scale(0.32, 0.015);
+    visibility: hidden;
   }
 }
 
 @keyframes crtWindowPowerOff {
   0% {
-    clip-path: inset(0 0 0 0);
     transform: scale(1);
     filter: none;
   }
-  32% {
-    clip-path: inset(20% 0 20% 0);
-    transform: scale(1, 0.58);
-    filter: brightness(1.25) contrast(1.15);
+  55% {
+    transform: scale(1, 0.012);
+    filter: brightness(1.6);
   }
-  62% {
-    clip-path: inset(47% 0 47% 0);
-    transform: scale(1, 0.05);
-    filter: brightness(2.4) contrast(1.5);
+  75% {
+    transform: scale(0.4, 0.006);
+    filter: brightness(1.8);
   }
   100% {
-    clip-path: inset(49% 48% 49% 48%);
-    transform: scale(0.12, 0.03);
-    filter: brightness(2.7) contrast(1.6);
+    transform: scale(0, 0.006);
+    filter: brightness(1.8);
+    visibility: hidden;
   }
 }
 
@@ -240,78 +243,34 @@ body.window-drag-active * {
    RESPONSIVE WINDOW BEHAVIOR
 ========================= */
 
-/* Tablet */
+/* Leave a clear phone/message dock instead of covering window controls. */
 @media (max-width: 1024px) {
   .win98-window {
     position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    height: calc(100dvh - var(--desktop-taskbar-height)) !important;
-    max-height: calc(100dvh - var(--desktop-taskbar-height)) !important;
+    top: env(safe-area-inset-top, 0px) !important;
+    left: env(safe-area-inset-left, 0px) !important;
+    width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)) !important;
+    height: calc(100dvh - var(--desktop-safe-bottom) - var(--hotline-safe-block) - env(safe-area-inset-top, 0px)) !important;
+    max-height: calc(100dvh - var(--desktop-safe-bottom) - var(--hotline-safe-block) - env(safe-area-inset-top, 0px)) !important;
     max-width: 100%;
+    display: flex;
+    flex-direction: column;
     z-index: 90;
   }
-
-  .win98-window.active {
-    z-index: 140;
-  }
-
-  .win98-titlebar {
-    cursor: default;
-  }
-
+  .win98-window.active { z-index: 140; }
+  .win98-titlebar { flex: 0 0 40px; height: 40px; gap: 8px; cursor: default; }
+  .win98-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  .win98-controls { flex: 0 0 auto; gap: 4px; }
+  .win98-btn { width: 36px; height: 34px; }
+  .win98-btn:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
   .win98-content {
-    height: calc(100% - 22px);
+    flex: 1 1 0;
+    height: auto;
+    min-height: 0;
     max-height: none;
-    overflow-y: auto;
-  }
-}
-
-/* Mobile Fullscreen Mode */
-@media (max-width: 768px) {
-  .win98-window {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    height: calc(100dvh - var(--desktop-taskbar-height)) !important;
-    max-height: calc(100dvh - var(--desktop-taskbar-height));
-    z-index: 90;
-  }
-
-  .win98-window.active {
-    z-index: 140;
-  }
-
-  .win98-titlebar {
-    height: 24px;
-    cursor: default;
-  }
-
-  .win98-title {
-    font-size: 12px;
-  }
-
-  .win98-btn {
-    width: 22px;
-    height: 20px;
-  }
-
-  .win98-content {
-    height: calc(100% - 28px);
-    overflow-y: auto;
-    scroll-padding-bottom: var(--hotline-safe-block);
-  }
-}
-
-@media (max-width: 480px) {
-  .win98-window {
-    top: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    height: calc(100dvh - var(--desktop-taskbar-height)) !important;
-    max-height: calc(100dvh - var(--desktop-taskbar-height)) !important;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-bottom: 12px;
   }
 }
 

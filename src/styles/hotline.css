@@ -163,131 +163,37 @@ body.admin-dashboard-active .hotline-container {
    RESPONSIVE PHONE
 ========================= */
 
-@media (max-width: 768px) {
-  .hotline-container {
-    right: max(10px, env(safe-area-inset-right, 0px));
-    bottom: calc(var(--desktop-taskbar-height) + 6px + env(safe-area-inset-bottom, 0px));
+@media (max-width: 1024px) {
+  .hotline-container, body.mode-arcade-active .hotline-container {
+    right: max(8px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--desktop-safe-bottom) + 6px);
     flex-direction: row;
     align-items: flex-start;
     justify-content: flex-end;
     gap: 8px;
   }
-
-  .hotline-bubble {
-    max-width: min(232px, calc(100vw - 84px));
-    margin-right: 0;
-    margin-bottom: 0;
-    transform: translate(6px, -8px);
-  }
-
-  .hotline-phone {
-    width: 46px;
-  }
-
-  body.mode-arcade-active .hotline-container {
-    left: auto;
-    right: 20px;
-    transform: none;
-    bottom: 8px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-
-  body.mode-arcade-active .hotline-bubble {
-    max-width: min(240px, 58vw);
-    min-width: 150px;
-    text-align: center;
-    margin-bottom: 0;
-  }
-
-  body.mode-arcade-active .hotline-phone {
-    width: 56px;
-    animation:
-      levitate 4s ease-in-out infinite,
-      idlePulse 3.5s ease-in-out infinite,
-      crtGlow 5s ease-in-out infinite;
-  }
-
-  body.mode-arcade-active .hotline-phone.ringing {
-    animation:
-      levitate 4s ease-in-out infinite,
-      idlePulse 3.5s ease-in-out infinite,
-      crtGlow 5s ease-in-out infinite,
-      ringShake 0.15s 8 alternate,
-      crtGlowActive 0.8s ease-in-out 1;
-  }
-}
-
-@media (max-width: 480px) {
-  .hotline-container {
-    right: max(6px, env(safe-area-inset-right, 0px));
-    bottom: calc(var(--desktop-taskbar-height) + 4px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .hotline-phone {
-    width: 40px;
-  }
-
-  .hotline-bubble {
-    max-width: min(190px, calc(100vw - 72px));
-    margin-right: 0;
-    margin-bottom: 0;
+  .hotline-phone-button { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+  .hotline-phone, body.mode-arcade-active .hotline-phone { width: var(--hotline-phone-width); }
+  .hotline-bubble, body.mode-arcade-active .hotline-bubble {
+    min-width: 0;
+    max-width: min(232px, calc(100vw - 80px));
+    max-height: calc(var(--hotline-safe-block) - 12px);
+    overflow: auto;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    margin: 0;
     transform: translate(5px, -7px);
+    line-height: 1.3;
   }
+  body.mode-arcade-active .hotline-container { bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
 }
-
-@media (max-width: 640px) {
-  body.mode-arcade-active .hotline-container {
-    left: auto;
-    right: 18px;
-    transform: none;
-    bottom: 8px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 7px;
-  }
-
-  body.mode-arcade-active .hotline-bubble {
-    max-width: min(220px, 56vw);
-    min-width: 138px;
-    text-align: center;
-    font-size: 11px;
-  }
+@media (max-width: 480px) {
+  .hotline-bubble, body.mode-arcade-active .hotline-bubble { max-width: min(210px, calc(100vw - 80px)); }
 }
-
-@media (max-width: 420px) {
-  body.mode-arcade-active .hotline-container {
-    left: auto;
-    right: 30px;
-    transform: none;
-    bottom: 6px;
-    gap: 6px;
-  }
-
-  body.mode-arcade-active .hotline-bubble {
-    max-width: min(192px, 52vw);
-    min-width: 126px;
-    font-size: 10px;
-    line-height: 1.35;
-  }
-
-  body.mode-arcade-active .hotline-phone {
-    width: 52px;
-    animation:
-      levitate 4s ease-in-out infinite,
-      idlePulse 3.5s ease-in-out infinite,
-      crtGlow 5s ease-in-out infinite;
-  }
-
-  body.mode-arcade-active .hotline-phone.ringing {
-    animation:
-      levitate 4s ease-in-out infinite,
-      idlePulse 3.5s ease-in-out infinite,
-      crtGlow 5s ease-in-out infinite,
-      ringShake 0.15s 8 alternate,
-      crtGlowActive 0.8s ease-in-out 1;
-  }
+@media (max-width: 1024px) and (max-height: 500px) {
+  .hotline-bubble, body.mode-arcade-active .hotline-bubble { max-width: min(300px, calc(100vw - 80px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hotline-phone, .hotline-phone.ringing { animation: none; }
 }

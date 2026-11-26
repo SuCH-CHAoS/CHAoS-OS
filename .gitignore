@@ -19,6 +19,8 @@ scripts/restore-website-backup.ps1
 *.local
 .env*
 !.env.example
+.dev.vars*
+.chaos-backups/
 
 # Editor directories and files
 .vscode/*

@@ -1,0 +1,314 @@
+.app-shell.is-duckro {
+  --duckro-ink: #203d31;
+  --duckro-yellow: #ffdb55;
+  --duckro-paper: #fff9da;
+}
+
+.app-shell.is-duckro .desktop {
+  background: repeating-linear-gradient(0deg, transparent 0 31px, #b8e9b70a 32px 33px), linear-gradient(#19585a, #0c353e);
+}
+.app-shell.is-duckro .desktop-matrix-rain,
+.app-shell.is-duckro .pantheon-reality-effect { visibility: hidden; }
+.app-shell.is-duckro .desktop-matrix-rain *,
+.app-shell.is-duckro .pantheon-reality-effect * { animation-play-state: paused; }
+.app-shell.is-duckro .desktop .win98-titlebar { background: linear-gradient(90deg, #365a3e, #8e983e); color: #fff9c5; }
+.app-shell.is-duckro .desktop .taskbar { border-top-color: #fff9d2; background: #c3c9a5; }
+.app-shell.is-duckro .desktop .taskbar-label,
+.app-shell.is-duckro .desktop .taskbar-tab:not(.active) { background: #e8dfac; }
+.app-shell.is-duckro .desktop .desktop-icon-label { background: #173d38; color: #fff4ae; }
+.app-shell.is-duckro .desktop .system-panel { border-color: #b7c779; background: #173d38; color: #e7edbb; }
+.app-shell.is-duckro .arcade-cabinet { outline: 2px solid #f0d268; outline-offset: -4px; }
+.app-shell.is-duckro .arcade-title { color: #ffdf6a; }
+.app-shell.is-duckro .arcade-marquee { box-shadow: inset 0 -3px #d8b941; }
+
+.duckro-world {
+  --duck-turn-time: 90ms;
+  position: fixed;
+  inset: 0;
+  z-index: 2250;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--duckro-ink);
+  font: 11px/1.4 "Courier New", monospace;
+  isolation: isolate;
+}
+.duckro-world button {
+  appearance: none;
+  border-radius: 0;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.duckro-world button:focus-visible { outline: 2px dotted #22694a; outline-offset: 3px; }
+.duckro-world button:disabled { cursor: default; }
+
+.duckro-flood {
+  position: absolute;
+  right: 0;
+  bottom: var(--desktop-safe-bottom);
+  left: 0;
+  height: clamp(80px, 18vh, 160px);
+  border-top: 2px solid #b8ead268;
+  background: repeating-linear-gradient(0deg, #4dd4af12 0 2px, transparent 3px 18px), #0f9b8b1c;
+  transform-origin: bottom;
+  animation: duckroFloodIn 1100ms steps(8, end) both;
+}
+.duckro-waterline { position: absolute; top: -6px; left: 0; right: 0; height: 5px; background: repeating-linear-gradient(90deg, #e3f7ba66 0 14px, transparent 14px 30px); }
+.duckro-lily { position: absolute; bottom: 20%; width: 60px; height: 12px; background: #5b9f6c66; clip-path: polygon(0 25%, 40% 0, 100% 20%, 68% 44%, 100% 80%, 30% 100%, 0 70%); animation: duckroLilyBob 4s ease-in-out infinite; }
+.duckro-lily.lily-one { left: 35%; }
+.duckro-lily.lily-two { right: 18%; bottom: 62%; width: 38px; animation-delay: -2s; }
+.duckro-watermark { position: absolute; top: 35%; right: 6%; color: #ffe49026; font-weight: bold; font-size: clamp(15px, 2.6vw, 34px); line-height: 1.4; letter-spacing: .08em; transform: rotate(-9deg); text-align: right; animation: duckroAtmosphereIn 350ms ease-out both; }
+
+.duckro-arrival {
+  position: absolute;
+  box-sizing: border-box;
+  bottom: calc(var(--desktop-safe-bottom) + var(--hotline-safe-block) + 18px);
+  left: 18px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 18px;
+  border: 2px solid #fff6b0;
+  border-right-color: #71643b;
+  border-bottom-color: #71643b;
+  background: #e5ddb1;
+  box-shadow: 5px 5px #12272b;
+  animation: duckroRecruitIn 180ms ease-out both;
+}
+.duckro-world.is-arrival .duckro-arrival { animation: duckroInstallerOut 1100ms ease-out both; }
+.duckro-arrival > span { font-size: 10px; letter-spacing: .08em; }
+.duckro-arrival > b { display: block; margin: 8px 0; font-size: 16px; }
+.duckro-arrival small { display: block; margin-top: 9px; }
+.duckro-install { height: 13px; padding: 2px; border: 1px solid #796c44; background: #fff8d9; }
+.duckro-install i { display: block; height: 7px; width: 12%; background: repeating-linear-gradient(90deg, #365c3d 0 11px, transparent 11px 13px); }
+.duckro-world.is-arrival .duckro-install i { width: 100%; transition: width 800ms steps(9, end); }
+
+.duckro-actor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 100px;
+  min-height: 122px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  user-select: none;
+  touch-action: none !important;
+  -webkit-user-select: none;
+}
+.duckro-actor-art { position: relative; display: block; width: 96px; height: 96px; transform-origin: 50% 90%; }
+/* Crossfade mirrored poses instead of squashing the sprite through scaleX(0). */
+.duckro-facing-right, .duckro-facing-left { position: absolute; inset: 0; transition: opacity var(--duck-turn-time) cubic-bezier(.2, .75, .25, 1); }
+.duckro-facing-left { opacity: 0; scale: -1 1; }
+.duckro-world[data-facing="left"] .duckro-facing-right { opacity: 0; }
+.duckro-world[data-facing="left"] .duckro-facing-left { opacity: 1; }
+.duckro-world[data-spill-started] .duckro-actor-art .duckro-body { transform-origin: 16px 26px; animation: duckroSpillReady 220ms ease-out; }
+.duckro-nameplate { display: inline-block; padding: 2px 5px; border: 1px solid #bcb97d; background: #f8e5a6; color: #273723; font-size: 10px; font-weight: bold; white-space: nowrap; }
+.duckro-drag-label { display: block; padding-top: 3px; color: #fff8c9; font-size: 8px; letter-spacing: .05em; }
+.duckro-world.is-leak .duckro-actor { visibility: hidden; }
+.duckro-world.is-arrival .duckro-actor-art { animation: duckroHatch 900ms steps(6, end) both; }
+.duckro-actor .duckro-eye { animation: duckroBlink 6s steps(1, end) infinite; transform-origin: 23px 12px; }
+.duckro-actor .duckro-wing { transition: transform 140ms ease-out; }
+.duckro-actor:hover .duckro-wing { transform: translateY(-2px); }
+.duckro-actor.is-waddling .duckro-actor-art { animation: duckroWaddle 220ms steps(2, end) infinite; }
+.duckro-actor.is-waddling .duckro-feet { animation: duckroFeet 220ms steps(2, end) infinite; }
+.duckro-actor:active .duckro-actor-art { scale: 1.06 .92; }
+.duckro-entourage { position: absolute; top: 62px; left: calc(100% + 8px); pointer-events: none; }
+.duckro-entourage > span { position: absolute; top: 0; left: calc(var(--duck-index) * var(--duck-trail-step, 26px)); width: 24px; height: 24px; animation: duckroRecruitIn 220ms ease-out both; }
+.duckro-actor[data-trail-side="left"] .duckro-entourage { left: auto; right: calc(100% + 8px); }
+.duckro-actor[data-trail-side="left"] .duckro-entourage > span { left: auto; right: calc(var(--duck-index) * var(--duck-trail-step, 26px)); }
+.duckro-actor.is-waddling .duckro-entourage .duckro-sprite { animation: duckroWaddle 220ms steps(2, end) infinite; }
+
+.duckro-collectible {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
+  visibility: hidden;
+  transition: translate 240ms ease-out, opacity 180ms ease-out, visibility 0s;
+}
+.duckro-collectible[data-placed] { visibility: visible; }
+/* Spill the art, not the collision-checked placement coordinates. */
+.duckro-collectible[data-spilling] { transition-duration: 0s, 180ms, 0s; }
+.duckro-collectible-art { display: block; }
+.duckro-collectible-sprite { display: block; height: 34px; padding-top: 2px; box-sizing: border-box; }
+.duckro-collectible-pose { position: relative; display: block; width: 32px; height: 32px; margin: auto; transition: translate 140ms ease-out; }
+.duckro-collectible .duckro-sprite { width: 32px; height: 32px; margin: auto; }
+.duckro-collectible-name { display: block; max-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff5c4; font-size: 8px; line-height: 12px; background: #123c37; }
+.duckro-collectible:hover .duckro-collectible-pose { translate: 0 -3px; }
+.duckro-collectible[data-placed][data-spilling] .duckro-collectible-pose { translate: 0 0; animation: duckroSpill calc(560ms + var(--duck-index) * 25ms) calc(140ms + var(--duck-index) * 85ms) ease-out both; }
+.duckro-collectible[data-placed][data-spilling] .duckro-collectible-name { animation: duckroAtmosphereIn 160ms calc(320ms + var(--duck-index) * 85ms) ease-out both; }
+.duckro-collectible.is-collected .duckro-collectible-art { animation: duckroRecruitOut 260ms ease-in both; }
+.duckro-world:not(.is-active) .duckro-collectible { opacity: 0; visibility: hidden; pointer-events: none; transition-delay: 0s, 0s, 180ms; }
+
+.duckro-text > span { display: block; overflow-wrap: anywhere; }
+
+.duckro-world .duckro-desk {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  z-index: 4;
+  width: min(352px, calc(100vw - 36px));
+  max-height: min(65dvh, 540px);
+  overflow: hidden;
+  border: 2px solid #fffbea;
+  border-right-color: #756e4b;
+  border-bottom-color: #756e4b;
+  background: var(--duckro-paper);
+  box-shadow: 3px 3px #102c2d;
+}
+.duckro-world .duckro-desk:not(.is-minimizing):not(.is-closing) { pointer-events: auto; }
+.duckro-desk .win98-titlebar { flex-shrink: 0; background: linear-gradient(90deg, #365a3e, #8e983e); }
+.duckro-desk .duckro-desk-content {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  padding: 0;
+  background: var(--duckro-paper);
+  color: var(--duckro-ink);
+  font: 11px/1.4 "Courier New", monospace;
+  scrollbar-width: thin;
+  scrollbar-color: #a6ad74 #eee8c3;
+}
+.duckro-speech { padding: 10px 12px 8px; }
+.duckro-speech > b { display: block; color: #667748; font-size: 9px; letter-spacing: .13em; }
+.duckro-speech > p { margin: 6px 0 0; min-height: 34px; font-weight: bold; font-size: 13px; line-height: 1.4; }
+.duckro-payroll { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0 12px; padding: 6px 0; border-top: 1px dotted #b3b88b; border-bottom: 1px dotted #b3b88b; font-size: 9px; }
+.duckro-actions { display: grid; grid-template-columns: 1fr 1.35fr 1.2fr; gap: 5px; padding: 10px 12px 2px; }
+.duckro-actions button,
+.duckro-promote,
+.duckro-secret,
+.duckro-restore,
+.duckro-desk footer button { padding: 7px 5px; border: 2px solid #fffef0; border-right-color: #898b60; border-bottom-color: #898b60; background: #e1e3b8; font: bold 9px/1.3 "Courier New", monospace; }
+.duckro-actions button:active,
+.duckro-actions button[aria-pressed="true"],
+.duckro-promote:active,
+.duckro-restore:active,
+.duckro-desk footer button:active { border-color: #777c4f #fffef0 #fffef0 #777c4f; background: #d4d89f; }
+.duckro-hint { margin: 7px 12px 10px; color: #657447; font-size: 10px; }
+.duckro-promote,
+.duckro-secret { display: block; width: calc(100% - 24px); margin: 9px 12px; text-align: center; }
+.duckro-promote { background: #ffe18a; }
+.duckro-receipt { display: grid; gap: 5px; padding: 13px; margin: 10px 12px; border: 1px dashed #8b9464; background: #fffdf0; font-size: 10px; }
+.duckro-receipt, .duckro-achievement, .duckro-promote, .duckro-secret, .duckro-dinner { animation: duckroRecruitIn 180ms ease-out both; }
+.duckro-receipt > b { letter-spacing: .1em; }
+.duckro-receipt hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px dashed #c1c1a0; }
+.duckro-receipt strong { width: fit-content; margin-top: 7px; padding: 4px; border: 2px solid #44805e; color: #44805e; transform: rotate(-3deg); }
+.duckro-achievement { margin: 8px 12px; padding: 6px; border: 1px solid #bfb164; background: #f8e7a9; font-size: 9px; }
+.duckro-desk footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; background: #e8e6bf; font-size: 8px; }
+.duckro-desk footer button { padding: 5px 8px; }
+.duckro-taskbar-tab { display: inline-flex; align-items: center; gap: 4px; }
+.duckro-taskbar-tab .duckro-sprite { flex: 0 0 16px; width: 16px; height: 16px; }
+.duckro-recall { position: absolute; top: 12px; left: 12px; display: flex; align-items: center; gap: 5px; padding: 5px 9px; border: 2px outset #fffbea; background: #e5ddb1; pointer-events: auto; font: bold 10px "Courier New", monospace; }
+.duckro-recall .duckro-sprite { width: 24px; height: 24px; }
+.duckro-dinner { padding: 12px; }
+.duckro-dinner > b { color: #7b3b21; letter-spacing: .05em; }
+.duckro-dinner > p { margin: 6px 0 10px; }
+.duckro-restore { width: 100%; min-height: 38px; background: #ffe18a; font-size: 12px; }
+
+/* Bite the existing UI, not copies. Removing these selectors restores its state. */
+.app-shell:has(.duckro-world:not([data-bites="0"])) :is(.desktop-icons, .arcade-grid),
+.app-shell:has(.duckro-world:is([data-bites="2"], [data-bites="3"], [data-bites="4"], [data-bites="5"])) :is(.desktop > .win98-window, .arcade-screen-frame),
+.app-shell:has(.duckro-world:is([data-bites="3"], [data-bites="4"], [data-bites="5"])) :is(.system-panel, .arcade-marquee),
+.app-shell:has(.duckro-world:is([data-bites="4"], [data-bites="5"])) :is(.taskbar, .arcade-control-deck) {
+  pointer-events: none;
+  animation: duckroChomp 650ms steps(4, end) forwards;
+}
+.duckro-void { position: absolute; inset: 0; background: #070e10; visibility: hidden; }
+.duckro-world[data-bites="5"] .duckro-void { visibility: visible; animation: duckroLastBite 650ms steps(5, end) both; }
+.duckro-world[data-bites="5"] :is(.duckro-watermark, .duckro-flood) { visibility: hidden; }
+.duckro-world.is-eating .duckro-actor-art { animation: duckroNibble 250ms steps(2, end) infinite; }
+.duckro-world.is-eaten .duckro-actor-art { scale: 1.2 1.05; }
+.duckro-crumbs { position: absolute; top: 38px; left: 65px; pointer-events: none; }
+.duckro-crumbs i { position: absolute; width: 7px; height: 7px; background: #fff6b0; animation: duckroCrumb 700ms steps(5, end) both; --crumb-x: calc((var(--crumb) - 2) * 20px); }
+.duckro-crumbs i:nth-child(2n) { background: #7ca477; }
+
+.duckro-parade { position: absolute; inset: 0; overflow: hidden; }
+.duckro-parade-banner { position: absolute; top: 42%; left: 50%; padding: 5px 12px; border: 2px solid #183d32; background: #ffe18a; color: #28482d; font-weight: bold; font-size: clamp(10px, 2vw, 18px); transform: translateX(-50%) rotate(-3deg); white-space: nowrap; animation: duckroBanner 2600ms steps(4, end) both; }
+.duckro-parader { position: absolute; left: -100px; top: calc(49% + var(--duck-index) * 17px); width: 64px; height: 64px; animation: duckroMarch 1800ms calc(var(--duck-index) * 90ms) linear both; }
+.duckro-parader .duckro-body { animation: duckroWaddle 180ms steps(2, end) infinite; transform-origin: center; }
+.app-shell.is-duckro:has(.duckro-world.is-rioting) .desktop-icon img,
+.app-shell.is-duckro:has(.duckro-world.is-rioting) .arcade-title { animation: duckroWidgetHop 360ms steps(3, end) 3; }
+.app-shell.is-duckro:has(.duckro-world.is-rioting) .win98-titlebar { background: repeating-linear-gradient(90deg, #5a7042 0 30px, #8f9540 30px 60px); }
+.duckro-world.is-leaving .duckro-flood { animation: duckroFloodOut 1400ms steps(8, end) both; }
+.duckro-world.is-leaving .duckro-actor-art { animation: duckroGoodbye 1400ms steps(8, end) both; }
+.duckro-world.is-leaving .duckro-collectible { pointer-events: none; }
+.duckro-world.is-leaving .duckro-watermark { animation: none; opacity: 0; transition: opacity 250ms ease-out; }
+.duckro-world.is-leaving .duckro-arrival { animation: duckroRecruitOut 180ms ease-in both; }
+
+@keyframes duckroRecruitIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes duckroSpillReady { 50% { transform: translateY(1px) rotate(-4deg); } }
+@keyframes duckroSpill {
+  0% { opacity: 0; transform: translate(var(--spill-x), 10px) rotate(var(--spill-turn)) scale(.28); }
+  28% { opacity: 1; transform: translate(calc(var(--spill-x) * .35), 2px) rotate(calc(var(--spill-turn) * .5)) scale(.72); }
+  60% { opacity: 1; transform: translate(0, -1px) rotate(calc(var(--spill-turn) * -.18)) scale(1); }
+  80% { opacity: 1; transform: translate(0, 0) rotate(calc(var(--spill-turn) * .08)) scale(.94); }
+  100% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+}
+@keyframes duckroRecruitOut { to { opacity: 0; transform: translateY(-10px) scale(.7); } }
+@keyframes duckroAtmosphereIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes duckroInstallerOut { 0%, 80% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-3px); } }
+@keyframes duckroFloodIn { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes duckroFloodOut { to { transform: scaleY(0); opacity: 0; } }
+@keyframes duckroLilyBob { 50% { transform: translate(6px, -3px); } }
+@keyframes duckroHatch { from { transform: translateY(70px) scale(.6); opacity: 0; } 65% { transform: translateY(-14px); opacity: 1; } to { transform: none; } }
+@keyframes duckroBlink { 0%, 92%, 96%, 100% { scale: 1 1; } 94% { scale: 1 .15; } }
+@keyframes duckroWaddle { 0%, 100% { transform: rotate(-4deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-3px); } }
+@keyframes duckroFeet { 50% { transform: translateX(2px); } }
+@keyframes duckroChomp {
+  0%, 15% { clip-path: inset(0); }
+  40% { clip-path: polygon(0 0, 70% 0, 70% 20%, 100% 20%, 100% 100%, 0 100%); }
+  70% { clip-path: polygon(0 0, 40% 0, 40% 45%, 75% 45%, 75% 70%, 100% 70%, 100% 100%, 0 100%); }
+  100% { clip-path: inset(50%); visibility: hidden; }
+}
+@keyframes duckroLastBite { from { clip-path: circle(0 at 50% 70%); } to { clip-path: circle(150% at 50% 70%); } }
+@keyframes duckroNibble { 50% { transform: rotate(-8deg) scale(1.08, .88); } }
+@keyframes duckroCrumb { from { translate: 0 0; opacity: 1; } to { translate: var(--crumb-x) 70px; rotate: 90deg; opacity: 0; } }
+@keyframes duckroMarch { from { transform: translateX(-80px); } to { transform: translateX(calc(100vw + 160px)); } }
+@keyframes duckroBanner { 0%, 100% { opacity: 0; } 10%, 84% { opacity: 1; } }
+@keyframes duckroWidgetHop { 33% { translate: -2px -3px; rotate: -3deg; } 66% { translate: 2px 0; rotate: 3deg; } }
+@keyframes duckroGoodbye { 20% { transform: rotate(-8deg); } to { transform: translateX(-180px) scale(.6); opacity: 0; } }
+
+@media (max-width: 1024px) {
+  /* Leave room for the actor and all five interns below the controls. */
+  .duckro-world .duckro-desk { top: auto !important; left: max(10px, env(safe-area-inset-left, 0px)) !important; width: min(330px, calc(100vw - 24px)) !important; height: auto !important; bottom: calc(var(--desktop-safe-bottom) + var(--hotline-safe-block) + 100px); max-height: min(46dvh, calc(100dvh - var(--desktop-safe-bottom) - var(--hotline-safe-block) - 108px - env(safe-area-inset-top, 0px))) !important; }
+  .duckro-arrival { left: max(10px, env(safe-area-inset-left, 0px)); bottom: calc(var(--desktop-safe-bottom) + var(--hotline-safe-block) + 100px); }
+}
+@media (max-width: 768px) {
+  .duckro-actions button { min-height: 38px; }
+  .duckro-speech > p { font-size: 12px; }
+  .duckro-actor-art { width: 80px; height: 80px; margin: auto; }
+  .duckro-actor { min-height: 106px; }
+  .duckro-entourage { top: 26px; }
+  .duckro-collectible { width: 48px; min-height: 48px; }
+  .duckro-watermark { top: 20%; font-size: 16px; }
+}
+@media (max-height: 520px) and (min-width: 540px) {
+  .duckro-world { --duckro-short-left: clamp(8px, calc(100vw - 550px), 116px); }
+  .duckro-world .duckro-desk { bottom: calc(var(--desktop-safe-bottom) + 12px); left: var(--duckro-short-left) !important; width: min(330px, calc(100vw - var(--duckro-short-left) - 304px)) !important; max-height: 60dvh !important; }
+  .duckro-arrival { left: var(--duckro-short-left); width: min(330px, calc(100vw - var(--duckro-short-left) - 304px)); bottom: calc(var(--desktop-safe-bottom) + 12px); }
+  .duckro-watermark { display: none; }
+  .duckro-entourage { top: 8px; }
+}
+@media (max-height: 600px) {
+  .duckro-world:is(.is-eating, .is-eaten) .duckro-payroll { display: none; }
+  .duckro-dinner > p { display: none; }
+  .duckro-dinner > b { display: block; margin-bottom: 8px; }
+  .duckro-dinner { padding: 8px 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .duckro-world *, .duckro-world *::before, .duckro-world *::after { animation: none !important; transition: none !important; }
+  .app-shell.is-duckro:has(.duckro-world.is-rioting) .desktop-icon img,
+  .app-shell.is-duckro:has(.duckro-world.is-rioting) .arcade-title { animation: none; }
+  .app-shell:has(.duckro-world:not([data-bites="0"])) :is(.desktop-icons, .arcade-grid),
+  .app-shell:has(.duckro-world:is([data-bites="2"], [data-bites="3"], [data-bites="4"], [data-bites="5"])) :is(.desktop > .win98-window, .arcade-screen-frame),
+  .app-shell:has(.duckro-world:is([data-bites="3"], [data-bites="4"], [data-bites="5"])) :is(.system-panel, .arcade-marquee),
+  .app-shell:has(.duckro-world:is([data-bites="4"], [data-bites="5"])) :is(.taskbar, .arcade-control-deck) { animation: none; visibility: hidden; }
+}

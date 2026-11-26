@@ -1,5 +1,6 @@
-export const ADMIN_CONTENT_API_PATH = '/__chaos-admin/content'
-export const ADMIN_SESSION_API_PATH = '/__chaos-admin/session'
+import { ADMIN_SESSION_API_PATH } from '../../shared/websiteContentContract.js'
+
+export { ADMIN_CONTENT_API_PATH, ADMIN_SESSION_API_PATH } from '../../shared/websiteContentContract.js'
 
 const CLIENT_UNLOCK_PHRASE = import.meta.env.VITE_CHAOS_ADMIN_UNLOCK_PHRASE
 

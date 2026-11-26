@@ -177,9 +177,14 @@
    RESPONSIVE ABOUT WINDOW
 ========================= */
 
+@media (max-width: 1024px) {
+  .about-window { overflow-wrap: anywhere; }
+  .about-description { min-width: 0; }
+}
+
 @media (max-width: 768px) {
   .about-window {
-    padding-bottom: var(--hotline-safe-block);
+    padding-bottom: 12px;
   }
 
   .about-top {
@@ -194,4 +199,11 @@
     flex-direction: column;
     gap: 12px;
   }
+  .about-cv-btn { min-height: 44px; display: grid; place-items: center; }
+}
+
+@media (min-width: 560px) and (max-width: 768px) and (max-height: 500px) {
+  .about-top { flex-direction: row; }
+  .about-profile { flex: 0 0 180px; }
+  .about-photo { height: 96px; }
 }

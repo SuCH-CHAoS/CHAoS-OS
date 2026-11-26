@@ -1,11 +1,11 @@
 import {
+  CONTENT_ID,
   getContentDatabase,
   hasValidAdminSession,
   hasWebsiteContentShape,
-  jsonResponse
+  jsonResponse,
+  readWebsiteContentRecord
 } from '../../cloudflare/admin.js'
-
-const CONTENT_ID = 'main'
 
 export async function onRequestGet(context) {
   if (!(await hasValidAdminSession(context.request, context.env))) {
@@ -18,10 +18,7 @@ export async function onRequestGet(context) {
   }
 
   try {
-    const record = await database
-      .prepare('SELECT content, updated_at FROM website_content WHERE id = ? LIMIT 1')
-      .bind(CONTENT_ID)
-      .first()
+    const record = await readWebsiteContentRecord(database)
 
     return jsonResponse({
       content: record ? JSON.parse(record.content) : null,

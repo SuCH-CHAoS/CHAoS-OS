@@ -40,24 +40,18 @@ img {
   max-width: 100%;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   :root {
-    --desktop-taskbar-height: 40px;
-    --hotline-safe-inline: 78px;
+    --desktop-taskbar-height: 44px;
+    --hotline-safe-inline: 72px;
+    --hotline-safe-block: 152px;
+    --hotline-phone-width: 40px;
+  }
+}
+
+@media (max-width: 1024px) and (max-height: 500px) {
+  :root {
     --hotline-safe-block: 96px;
-  }
-}
-
-@media (max-width: 640px) {
-  :root {
-    --desktop-taskbar-height: 34px;
-  }
-}
-
-@media (max-width: 420px) {
-  :root {
-    --desktop-taskbar-height: 32px;
-    --hotline-safe-inline: 66px;
-    --hotline-safe-block: 82px;
+    --hotline-phone-width: 24px;
   }
 }
