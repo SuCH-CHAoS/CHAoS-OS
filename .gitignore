@@ -13,8 +13,6 @@ dist-ssr
 .wrangler
 
 # Private local administration and reference files. Never commit these.
-scripts/restore-website-backup.cmd
-scripts/restore-website-backup.ps1
 +/
 *.local
 .env*
