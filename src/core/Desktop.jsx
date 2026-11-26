@@ -198,8 +198,24 @@ function TaskbarClock() {
   const [time, setTime] = useState(getTaskbarTime)
 
   useEffect(() => {
-    const clock = setInterval(() => setTime(getTaskbarTime()), 1000)
-    return () => clearInterval(clock)
+    let timer
+    const schedule = () => {
+      if (!document.hidden) timer = window.setTimeout(tick, 60000 - Date.now() % 60000)
+    }
+    const tick = () => {
+      setTime(getTaskbarTime())
+      schedule()
+    }
+    const onVisibility = () => {
+      window.clearTimeout(timer)
+      if (!document.hidden) tick()
+    }
+    schedule()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
   }, [])
 
   return (
@@ -227,14 +243,24 @@ function SystemPanel({ desktopContent, systemIndicator }) {
   useEffect(() => {
     if (!visible) return
 
-    const statsTick = setInterval(() => {
+    let timer
+    const tick = () => {
       setStats(prev => ({
         cpu: Math.max(5, Math.min(95, prev.cpu + (Math.random() * 6 - 3))),
         mem: Math.max(20, Math.min(64, prev.mem + (Math.random() * 4 - 2)))
       }))
-    }, 2500)
+    }
+    const onVisibility = () => {
+      window.clearInterval(timer)
+      if (!document.hidden) timer = window.setInterval(tick, 2500)
+    }
+    onVisibility()
+    document.addEventListener('visibilitychange', onVisibility)
 
-    return () => clearInterval(statsTick)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
   }, [visible])
 
   if (!visible) return null
@@ -375,7 +401,7 @@ function Desktop({
 
   useEffect(() => {
     const idleTimer = setInterval(() => {
-      if (chaosLock.current) return
+      if (document.hidden || chaosLock.current) return
       const idleLine = desktopContent.idleLines[
         Math.floor(Math.random() * desktopContent.idleLines.length)
       ]
@@ -775,14 +801,6 @@ function Desktop({
   }
 
   const closeAdminDashboard = () => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setAdminDashboardOpen(false)
-      setAdminDashboardPhase('idle')
-      setAdminSessionToken('')
-      speakAction('Control desk closed.')
-      return
-    }
-
     setAdminDashboardPhase('closing')
     clearTimeout(adminDashboardCloseTimerRef.current)
     adminDashboardCloseTimerRef.current = setTimeout(() => {

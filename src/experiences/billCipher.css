@@ -519,38 +519,3 @@
   .bill-zodiac { --bill-wheel-size: 230px; }
   .bill-zodiac-symbol { width: 40px; min-height: 38px; font-size: 9px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .bill-triangle-presence,
-  .bill-coded-fragment,
-  .bill-anomaly,
-  .bill-zodiac-wheel::before,
-  .bill-takeover,
-  .bill-takeover.is-restoring,
-  .bill-puzzle-panel,
-  .bill-puzzle-panel.is-entering,
-  .bill-puzzle-panel.is-exiting,
-  .bill-puzzle-panel .bill-triangle-presence,
-  .bill-puzzle-panel.is-entering .bill-triangle-presence,
-  .bill-puzzle-panel .bill-zodiac,
-  .bill-puzzle-panel.is-entering .bill-zodiac,
-  .bill-completion-card,
-  .bill-puzzle-dock .bill-session-controls,
-  .bill-puzzle-dock:has(.bill-puzzle-panel.is-entering) .bill-session-controls,
-  .app-shell .bill-wallpaper,
-  .app-shell:has(> .bill-takeover.is-restoring) .bill-wallpaper,
-  .bill-puzzle-dock.is-restoring,
-  .app-shell.is-bill-takeover .desktop .desktop-icon:nth-child(3n) {
-    animation: none;
-  }
-
-  .app-shell.is-bill-takeover .desktop .taskbar-label-wrap::after {
-    animation: none;
-    opacity: 0.72;
-  }
-
-  .bill-coded-fragment-one { opacity: 0.7; }
-
-  .bill-puzzle-panel.is-exiting,
-  .bill-takeover.is-restoring { opacity: 0; }
-}

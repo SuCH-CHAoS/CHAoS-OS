@@ -541,17 +541,3 @@
     width: max-content;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .desktop-icon:active,
-  .tray-icon:active {
-    animation: none;
-  }
-
-  .desktop-icon:active img,
-  .desktop-icon:active .desktop-icon-label,
-  .taskbar-label:active,
-  .taskbar-tab:active {
-    translate: 0 0;
-  }
-}

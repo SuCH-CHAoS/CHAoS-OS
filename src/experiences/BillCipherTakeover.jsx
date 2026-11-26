@@ -47,14 +47,13 @@ function BillCipherTakeover({ dockHost, onRestore, setHotlineMsg }) {
   useEffect(() => {
     if (restoring || !dockHost) return undefined
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let timer
 
     if (puzzlePhase === 'entering') {
       timer = window.setTimeout(() => {
         setPuzzlePhase('active')
         setHotlineMsg?.('WEIRDMAGEDDON PROTOCOL ACTIVE. REALITY IS NOW NEGOTIABLE.', { lockMs: 6200 })
-      }, reducedMotion ? 0 : ENTRY_MS)
+      }, ENTRY_MS)
     } else if (puzzlePhase === 'solved') {
       completionRef.current?.focus({ preventScroll: true })
       timer = window.setTimeout(() => setPuzzlePhase('exiting'), COMPLETION_MS)
@@ -64,7 +63,7 @@ function BillCipherTakeover({ dockHost, onRestore, setHotlineMsg }) {
           restoreRef.current?.focus({ preventScroll: true })
         }
         setPuzzlePhase('closed')
-      }, reducedMotion ? 0 : EXIT_MS)
+      }, EXIT_MS)
     }
 
     return () => window.clearTimeout(timer)
@@ -73,8 +72,7 @@ function BillCipherTakeover({ dockHost, onRestore, setHotlineMsg }) {
   useEffect(() => {
     if (!restoring) return undefined
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const timer = window.setTimeout(onRestore, reducedMotion ? 0 : EXIT_MS)
+    const timer = window.setTimeout(onRestore, EXIT_MS)
     return () => window.clearTimeout(timer)
   }, [onRestore, restoring])
 

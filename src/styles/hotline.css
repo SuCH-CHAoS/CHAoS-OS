@@ -194,6 +194,3 @@ body.admin-dashboard-active .hotline-container {
 @media (max-width: 1024px) and (max-height: 500px) {
   .hotline-bubble, body.mode-arcade-active .hotline-bubble { max-width: min(300px, calc(100vw - 80px)); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .hotline-phone, .hotline-phone.ringing { animation: none; }
-}

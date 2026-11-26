@@ -11,7 +11,8 @@
   Do not turn distinct experiences into one generic dialog with different skins.
 - Preserve active motion, including CRT window power-on/off, stepped frame cuts,
   press feedback, phone hover, and encounter effects. Do not globally replace
-  them with smooth fades/blur. Respect existing reduced-motion behavior.
+  them with smooth fades/blur. Full motion stays enabled regardless of OS
+  settings or old saved preferences. Do not add a motion toggle unless requested.
 - Keep simulated deletion and takeover behavior visual only. Arrange multi-window
   scenes so their key animations and choices remain visible, not obscured.
 

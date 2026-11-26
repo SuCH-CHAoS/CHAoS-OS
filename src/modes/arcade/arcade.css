@@ -744,37 +744,6 @@ body.mode-arcade-active {
   50% { transform: translateX(1px); opacity: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .arcade-title,
-  .project-card,
-  .pixel-thumb .thumb-px,
-  .deck-btn,
-  .deck-joystick-assembly,
-  .arcade-screen.is-zone-switching,
-  .arcade-screen.is-zone-switching::before,
-  .arcade-screen.is-zone-switching::after,
-  .retro-fx-strip span,
-  .project-card.active {
-    animation: none !important;
-  }
-
-  .zone-transition .project-card,
-  .detail-transition .details-head,
-  .detail-transition .project-platforms,
-  .detail-transition .details-objective,
-  .detail-transition .details-narrative,
-  .detail-transition .details-label,
-  .detail-transition .details-list,
-  .zone-btn.active {
-    animation: none !important;
-  }
-
-  .arcade-screen::before,
-  .arcade-screen::after {
-    display: none;
-  }
-}
-
 .arcade-view-tabs { display: none; }
 
 @media (max-width: 1024px) {

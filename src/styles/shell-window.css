@@ -500,25 +500,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .win98-window.shell-project-window,
-  .shell-project-shell,
-  .shell-project-visual,
-  .shell-pixel-art,
-  .shell-pixel.is-dim,
-  .shell-pixel.is-bright {
-    animation: none;
-    clip-path: none;
-    opacity: 1;
-    transform: none;
-  }
-
-  .shell-project-visual::before,
-  .shell-project-type-cursor {
-    display: none;
-  }
-}
-
 @media (max-width: 768px) {
   .shell-window-display,
   .shell-window-inputbar,

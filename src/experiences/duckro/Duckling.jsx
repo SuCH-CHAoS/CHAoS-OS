@@ -7,7 +7,7 @@ export default function Duckling({ duck, collected, enabled, onCollect, index })
   const [hidden, setHidden] = useState(collected)
   useEffect(() => {
     if (!collected) return undefined
-    const timer = window.setTimeout(() => setHidden(true), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260)
+    const timer = window.setTimeout(() => setHidden(true), 260)
     return () => window.clearTimeout(timer)
   }, [collected])
   if (hidden) return null

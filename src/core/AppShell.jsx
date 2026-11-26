@@ -34,7 +34,7 @@ function AppShell() {
   const [duckroVisit, setDuckroVisit] = useState(0)
   const duckroLaunchRef = useRef({ request: 0, loading: false })
   const duckroProgressRef = useRef(null)
-  const hotlineLockRef = useRef({ lockedUntil: 0, releaseTimer: null })
+  const hotlineLockRef = useRef({ lockedUntil: 0 })
 
   const publishHotlineMessage = useCallback((message, {
     idle = false,
@@ -51,12 +51,6 @@ function AppShell() {
 
     if (!idle) {
       hotlineLockRef.current.lockedUntil = now + lockMs
-      window.clearTimeout(hotlineLockRef.current.releaseTimer)
-      hotlineLockRef.current.releaseTimer = window.setTimeout(() => {
-        if (Date.now() >= hotlineLockRef.current.lockedUntil) {
-          hotlineLockRef.current.lockedUntil = 0
-        }
-      }, lockMs)
     }
 
     return true
@@ -67,15 +61,15 @@ function AppShell() {
   ), [publishHotlineMessage])
 
   useEffect(() => () => {
-    window.clearTimeout(hotlineLockRef.current.releaseTimer)
     duckroLaunchRef.current.request += 1
   }, [])
 
   useEffect(() => {
     let cancelled = false
+    const controller = new AbortController()
 
     async function loadContent() {
-      const result = await loadRemoteWebsiteContent()
+      const result = await loadRemoteWebsiteContent({ signal: controller.signal })
 
       if (!cancelled && result.ok) {
         updateWebsiteContent(result.content)
@@ -86,6 +80,7 @@ function AppShell() {
 
     return () => {
       cancelled = true
+      controller.abort()
     }
   }, [])
 
@@ -236,6 +231,7 @@ function AppShell() {
           modeOptions={modeOptions}
           onExit={exitMode}
           setHotlineMsg={publishHotlineMessage}
+          setIdleHotlineMsg={publishIdleHotlineMessage}
         />
       )}
 

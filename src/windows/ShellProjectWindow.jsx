@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import '../styles/shell-window.css'
 import { getPixelArtMaps } from './shellData'
+import useWebsiteContentRevision from '../shared/useWebsiteContentRevision'
 
 const TYPE_START_DELAY = 520
 const TYPE_LINE_PAUSE = 110
@@ -75,10 +76,11 @@ function useProjectTyping(lines) {
   return typingState
 }
 
-function usePixelBoot(totalCells) {
+function usePixelBoot(totalCells, enabled) {
   const [visiblePixelCount, setVisiblePixelCount] = useState(0)
 
   useEffect(() => {
+    if (!enabled) return undefined
     let timeoutId
     let intervalId
     let nextVisiblePixelCount = 0
@@ -101,7 +103,7 @@ function usePixelBoot(totalCells) {
       window.clearTimeout(timeoutId)
       window.clearInterval(intervalId)
     }
-  }, [totalCells])
+  }, [enabled, totalCells])
 
   return visiblePixelCount
 }
@@ -129,12 +131,13 @@ function ProjectTypedLine({
   return <div className={typedClassName}>{content}</div>
 }
 
-function PixelProjectArt({ variant, title, imagePath }) {
+const PixelProjectArt = memo(function PixelProjectArt({ variant, title, imagePath }) {
+  useWebsiteContentRevision()
   const pixelArtMaps = getPixelArtMaps()
   const map = pixelArtMaps[variant] || pixelArtMaps.kali
   const columns = map[0]?.length ?? 0
-  const visiblePixelCount = usePixelBoot(map.length * columns)
   const [failedImagePath, setFailedImagePath] = useState('')
+  const visiblePixelCount = usePixelBoot(map.length * columns, !imagePath || failedImagePath === imagePath)
 
   if (imagePath && failedImagePath !== imagePath) {
     return (
@@ -173,7 +176,7 @@ function PixelProjectArt({ variant, title, imagePath }) {
       )}
     </div>
   )
-}
+})
 
 function ShellProjectWindow({ project, collectionKey }) {
   const collectionLabel = collectionKey === 'projects'

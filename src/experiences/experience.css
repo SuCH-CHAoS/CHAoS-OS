@@ -531,15 +531,3 @@
   .love-envelope { height: 138px; }
   .love-letter-copy { font-size: 14px; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .desktop.is-glitching,
-  .desktop.is-wakeup-leaving .desktop-icon,
-  .desktop.is-wakeup-leaving .win98-window,
-  .desktop.is-wakeup-leaving .system-panel,
-  .desktop.is-wakeup-leaving .taskbar,
-  .experience-native-window * {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-  }
-}

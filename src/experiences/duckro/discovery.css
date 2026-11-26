@@ -3,4 +3,3 @@ body.admin-dashboard-active .duckro-discovery { display: none; }
 .duckro-discovery .duckro-sprite { transition: translate 160ms ease-out; }
 .duckro-discovery:hover .duckro-sprite, .duckro-discovery:focus-visible .duckro-sprite { translate: 0 -2px; }
 .duckro-discovery:focus-visible { outline: 1px dotted #203d31; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .duckro-discovery .duckro-sprite { transition: none; } }

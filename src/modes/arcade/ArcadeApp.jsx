@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import './arcade.css'
 import websiteContent from '../../data/websiteContent'
 import SnakeGame from './SnakeGame'
@@ -6,6 +6,7 @@ import ArcadeSecrets from './ArcadeSecrets'
 import { ARCADE_SECRETS, MOBILE_SNAKE_CODE, advanceSnakeCode, arcadeSecretsReducer, createArcadeSecrets } from './arcadeSecretState'
 import DuckSprite from '../../experiences/duckro/DuckSprite'
 import { KONAMI_SEQUENCE } from '../../shared/desktopInput'
+import useWebsiteContentRevision from '../../shared/useWebsiteContentRevision'
 
 // Discoveries survive mode switching, not reloads. Never write to game saves.
 let arcadeSession = createArcadeSecrets()
@@ -102,7 +103,8 @@ function PixelThumb({ name, animateClass, imagePath, title }) {
   )
 }
 
-function ArcadeApp({ modeOptions, onExit, setHotlineMsg }) {
+function ArcadeApp({ modeOptions, onExit, setHotlineMsg, setIdleHotlineMsg }) {
+  useWebsiteContentRevision()
   const arcadeContent = websiteContent.arcade
   const arcadeProjects = arcadeContent.projects
   const defaultZoneId = Object.keys(arcadeContent.zoneLabels)[0] ?? 'arcade'
@@ -123,10 +125,7 @@ function ArcadeApp({ modeOptions, onExit, setHotlineMsg }) {
   const [secrets, dispatchSecret] = useReducer(arcadeSecretsReducer, arcadeSession, createArcadeSecrets)
   const duckOperatorFound = secrets.unlocked.includes('coin-return')
 
-  const zoneProjects = useMemo(
-    () => arcadeProjects.filter((project) => project.zone === activeZone),
-    [activeZone, arcadeProjects]
-  )
+  const zoneProjects = arcadeProjects.filter((project) => project.zone === activeZone)
 
   const selectedProject = zoneProjects.find((project) => project.id === selectedId) || zoneProjects[0]
   const selectedProjectIndex = zoneProjects.findIndex((project) => project.id === selectedProject?.id)
@@ -217,25 +216,27 @@ function ArcadeApp({ modeOptions, onExit, setHotlineMsg }) {
   }, [])
 
   useEffect(() => {
-    if (!selectedProject) return
+    if (showSnake || !selectedProject) return
     const lines = selectedProject.hotline?.length
       ? selectedProject.hotline
       : [`Opened ${selectedProject.title}.`]
     const msg = lines[msgCursor % lines.length] || lines[0]
     pushHotline(msg)
-  }, [msgCursor, pushHotline, selectedProject])
+  }, [msgCursor, pushHotline, selectedProject, showSnake])
 
   useEffect(() => {
+    if (showSnake) return undefined
     const pool = arcadeContent.zoneChatter[activeZone] || []
     if (!pool.length) return
     let index = 0
     const id = window.setInterval(() => {
-      if (Date.now() < idlePauseUntilRef.current) return
-      pushHotline(pool[index % pool.length], 0)
+      if (document.hidden || Date.now() < idlePauseUntilRef.current) return
+      const publishIdle = setIdleHotlineMsg ?? ((message) => setHotlineMsg?.(message, { idle: true }))
+      publishIdle(pool[index % pool.length])
       index += 1
     }, 12000)
     return () => window.clearInterval(id)
-  }, [activeZone, arcadeContent.zoneChatter, pushHotline])
+  }, [activeZone, arcadeContent.zoneChatter, setHotlineMsg, setIdleHotlineMsg, showSnake])
 
   useEffect(() => {
     if (!zoneTransitioning) return
@@ -640,4 +641,4 @@ function ArcadeApp({ modeOptions, onExit, setHotlineMsg }) {
   )
 }
 
-export default ArcadeApp
+export default memo(ArcadeApp)

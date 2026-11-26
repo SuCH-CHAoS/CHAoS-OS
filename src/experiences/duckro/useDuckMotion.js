@@ -50,10 +50,6 @@ export default function useDuckMotion(actorRef, enabled, following, onDragged) {
     const reference = frameRef.current ? targetRef.current : positionRef.current
     if (Math.hypot(target.x - reference.x, target.y - reference.y) < 3) return
     targetRef.current = target
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      paint(targetRef.current, true)
-      return
-    }
     if (frameRef.current) return
     actorRef.current.classList.add('is-waddling')
 
@@ -120,7 +116,6 @@ export default function useDuckMotion(actorRef, enabled, following, onDragged) {
           paint(clampDuckPosition(drag.origin.x + dx, drag.origin.y + dy, window.innerWidth, window.innerHeight), true)
         }
       } else if (following && event.pointerType === 'mouse' && !document.body.classList.contains('window-drag-active')) {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
         if (!(event.target instanceof Element) || event.target.closest('.duckro-world, input, textarea, [contenteditable="true"]')) return
         waddleTo(event.clientX - 58, event.clientY + 22)
       }

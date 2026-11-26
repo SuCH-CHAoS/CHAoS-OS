@@ -1003,13 +1003,3 @@
     padding: 7px;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-fullscreen-overlay.is-opening .admin-dashboard-shell,
-  .admin-fullscreen-overlay.is-closing .admin-dashboard-shell {
-    animation: none;
-    clip-path: none;
-    transform: none;
-    filter: none;
-  }
-}

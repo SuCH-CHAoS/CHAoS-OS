@@ -16,7 +16,7 @@ export function getRemoteContentStatus() {
   }
 }
 
-export async function loadRemoteWebsiteContent() {
+export async function loadRemoteWebsiteContent({ signal } = {}) {
   if (import.meta.env.DEV) {
     return {
       ok: false,
@@ -28,6 +28,7 @@ export async function loadRemoteWebsiteContent() {
 
   try {
     response = await fetch(CONTENT_API_PATH, {
+      signal,
       headers: { Accept: 'application/json' },
       credentials: 'same-origin'
     })

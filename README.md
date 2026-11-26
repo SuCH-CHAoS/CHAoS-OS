@@ -33,6 +33,9 @@ CHAoS OS is where I keep my applications, game projects, cybersecurity work, and
 
 The phone reacts to what you do. Its messages have priorities so idle chatter does not interrupt an action. It stays available on smaller screens, while windows, navigation, and controls rearrange around the same retro design.
 
+Animations stay enabled across all layouts, independent of Windows or browser
+reduced-motion preferences. There is no motion toggle or saved FX setting.
+
 ### A Few Things to Discover
 
 Try `EGGS` in Shell for the public command hints. Wakeup, Samurai, Pantheon, Runner, and Glitch each have their own interaction, rather than sharing one reskinned dialog.

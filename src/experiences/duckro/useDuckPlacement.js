@@ -22,12 +22,6 @@ export default function useDuckPlacement(worldRef, enabled, activeMode, recruits
     if (!world || !enabled) return undefined
     let frame = 0
     let observer
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const cancelSpill = () => {
-      if (!motion.matches) return
-      for (const button of world.querySelectorAll('[data-spilling]')) delete button.dataset.spilling
-      delete world.dataset.spillStarted
-    }
     const observed = new Set()
     const layout = () => {
       frame = 0
@@ -43,10 +37,8 @@ export default function useDuckPlacement(worldRef, enabled, activeMode, recruits
         button.style.translate = `${point.x}px ${point.y}px`
         if (!button.hasAttribute('data-introduced')) {
           button.dataset.introduced = ''
-          if (!motion.matches) {
-            button.dataset.spilling = ''
-            world.dataset.spillStarted = ''
-          }
+          button.dataset.spilling = ''
+          world.dataset.spillStarted = ''
         }
         button.dataset.placed = ''
       }
@@ -73,7 +65,6 @@ export default function useDuckPlacement(worldRef, enabled, activeMode, recruits
     mutations.observe(document.querySelector('.app-shell'), { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] })
     window.addEventListener('resize', schedule)
     window.addEventListener('pointerup', schedule)
-    motion.addEventListener('change', cancelSpill)
     schedule()
     return () => {
       window.cancelAnimationFrame(frame)
@@ -81,7 +72,6 @@ export default function useDuckPlacement(worldRef, enabled, activeMode, recruits
       mutations.disconnect()
       window.removeEventListener('resize', schedule)
       window.removeEventListener('pointerup', schedule)
-      motion.removeEventListener('change', cancelSpill)
     }
   }, [activeMode, enabled, recruits, worldRef])
 }

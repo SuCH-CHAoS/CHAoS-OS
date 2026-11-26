@@ -9,9 +9,7 @@ export default function DuckroText({ text, as = 'p', className = '' }) {
   useEffect(() => {
     const host = hostRef.current
     const element = textRef.current
-    if (element.textContent === text) return undefined
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      element.textContent = text
+    if (element.textContent === text) {
       element.style.opacity = '1'
       return undefined
     }

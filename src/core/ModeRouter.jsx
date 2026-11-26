@@ -2,7 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { modes } from './ModeRegistry'
 import { BillCipherWallpaper } from '../experiences/BillCipherTakeover'
 
-function ModeRouter({ activeModeId, modeOptions, onExit, setHotlineMsg, billTakeover, billDockRef }) {
+function ModeRouter({ activeModeId, modeOptions, onExit, setHotlineMsg, setIdleHotlineMsg, billTakeover, billDockRef }) {
   const activeMode = modes.find(m => m.id === activeModeId)
   const modeId = activeMode?.id ?? ''
   const LoaderComponent = activeMode?.loader ?? null
@@ -51,6 +51,7 @@ function ModeRouter({ activeModeId, modeOptions, onExit, setHotlineMsg, billTake
             modeOptions={modeOptions}
             onExit={onExit}
             setHotlineMsg={setHotlineMsg}
+            setIdleHotlineMsg={setIdleHotlineMsg}
           />
         </Suspense>
       )}

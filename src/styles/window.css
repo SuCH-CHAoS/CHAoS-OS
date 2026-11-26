@@ -273,13 +273,3 @@ body.window-drag-active * {
     scroll-padding-bottom: 12px;
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .win98-window,
-  .win98-window.is-minimizing,
-  .win98-window.is-closing {
-    animation: none;
-    clip-path: none;
-    transform: none;
-  }
-}

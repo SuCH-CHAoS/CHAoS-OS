@@ -57,6 +57,11 @@ function syncObjectTarget(target, source) {
 }
 
 const websiteContent = cloneJsonValue(seedContent)
+let contentRevision = 0
+
+export function getWebsiteContentRevision() {
+  return contentRevision
+}
 
 export function createWebsiteContentSnapshot() {
   return cloneJsonValue(websiteContent)
@@ -68,6 +73,7 @@ export function updateWebsiteContent(nextContent) {
   }
 
   syncObjectTarget(websiteContent, nextContent)
+  contentRevision += 1
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(WEBSITE_CONTENT_UPDATED_EVENT))

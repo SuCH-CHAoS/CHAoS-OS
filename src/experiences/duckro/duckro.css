@@ -303,12 +303,3 @@
   .duckro-dinner > b { display: block; margin-bottom: 8px; }
   .duckro-dinner { padding: 8px 12px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .duckro-world *, .duckro-world *::before, .duckro-world *::after { animation: none !important; transition: none !important; }
-  .app-shell.is-duckro:has(.duckro-world.is-rioting) .desktop-icon img,
-  .app-shell.is-duckro:has(.duckro-world.is-rioting) .arcade-title { animation: none; }
-  .app-shell:has(.duckro-world:not([data-bites="0"])) :is(.desktop-icons, .arcade-grid),
-  .app-shell:has(.duckro-world:is([data-bites="2"], [data-bites="3"], [data-bites="4"], [data-bites="5"])) :is(.desktop > .win98-window, .arcade-screen-frame),
-  .app-shell:has(.duckro-world:is([data-bites="3"], [data-bites="4"], [data-bites="5"])) :is(.system-panel, .arcade-marquee),
-  .app-shell:has(.duckro-world:is([data-bites="4"], [data-bites="5"])) :is(.taskbar, .arcade-control-deck) { animation: none; visibility: hidden; }
-}

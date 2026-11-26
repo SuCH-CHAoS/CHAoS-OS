@@ -27,7 +27,7 @@ export default function DuckroTakeover({ activeMode, onComplete, setHotlineMsg, 
   const active = state.phase === 'active'
   const dining = state.phase === 'eating' || state.phase === 'eaten'
   const allFound = state.recruits.length === DUCKLINGS.length
-  const touchControls = window.matchMedia('(pointer: coarse), (prefers-reduced-motion: reduce)').matches
+  const touchControls = window.matchMedia('(pointer: coarse)').matches
   const { waddleTo, didDragRef } = useDuckMotion(actorRef, active || dining, active && following, () => {
     setFollowing(false)
     dispatch({ type: 'drag' })
@@ -106,7 +106,6 @@ export default function DuckroTakeover({ activeMode, onComplete, setHotlineMsg, 
 
   useEffect(() => {
     if (state.phase !== 'leaving') return undefined
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const timer = window.setTimeout(() => {
       setHotlineMsg?.('DuckRO has left the chat. Zero bytes harmed. Several peas missing.', { lockMs: 5500 })
       if (worldRef.current?.contains(document.activeElement)) {
@@ -116,7 +115,7 @@ export default function DuckroTakeover({ activeMode, onComplete, setHotlineMsg, 
         target?.focus({ preventScroll: true })
       }
       onComplete(reopenRef.current)
-    }, reduced ? 400 : EXIT_MS)
+    }, EXIT_MS)
     return () => window.clearTimeout(timer)
   }, [onComplete, setHotlineMsg, state.phase])
 

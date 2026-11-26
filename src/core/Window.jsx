@@ -38,10 +38,6 @@ function applyPosition(element, position) {
   element.style.top = `${position.top}px`
 }
 
-function prefersReducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
 function stopControlPointer(event) {
   event.stopPropagation()
 }
@@ -262,11 +258,6 @@ function Window({
     if (phase !== 'idle') return
 
     window.clearTimeout(exitTimerRef.current)
-
-    if (prefersReducedMotion()) {
-      action?.()
-      return
-    }
 
     setPhase(nextPhase)
     const finish = () => {
