@@ -341,6 +341,7 @@
 
 /* DIVIDER */
 .taskbar-divider {
+  flex: 0 0 2px;
   width: 2px;
   height: 22px;
   margin: 0 6px;
@@ -433,7 +434,6 @@
 }
 
 /* CLOCK */
-.taskbar-clock-compact { display: none; }
 .taskbar-clock {
   margin-left: 8px;
   white-space: nowrap;
@@ -454,7 +454,7 @@
 
 }
 
-/* Compact taskbar: tabs and tray scroll independently, never stack. */
+/* Only window tabs scroll; the label and system tray remain in place. */
 @media (max-width: 1024px) {
   .taskbar {
     height: var(--desktop-safe-bottom);
@@ -465,7 +465,8 @@
   .taskbar-left { height: 100%; gap: 3px; }
   .taskbar-label-wrap { flex: 0 0 auto; height: 100%; }
   .taskbar-label { min-width: 54px; height: 34px; padding: 0 4px; white-space: nowrap; font-size: 10px; }
-  .taskbar-mode, .taskbar-left > .taskbar-divider { display: none; }
+  .taskbar-mode, .taskbar-mode-divider, .taskbar-clock, .taskbar-clock-divider { display: none; }
+  .taskbar-label-divider, .taskbar-tray-divider { height: 26px; margin: 0 2px; }
   .taskbar-tabs {
     height: 100%;
     gap: 3px;
@@ -477,9 +478,8 @@
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
-  .taskbar-tab { flex: 1 0 64px; min-width: 64px; max-width: 160px; height: 34px; padding: 0 5px; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+  .taskbar-tab { flex: 1 0 74px; min-width: 74px; max-width: 180px; height: 34px; padding: 0 5px; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
   .taskbar-right { gap: 2px; margin-left: 0; }
-  .taskbar-right .taskbar-divider { display: none; }
   .system-tray {
     flex: 0 0 auto;
     gap: 2px;
@@ -489,9 +489,6 @@
   }
   .tray-button { flex: 0 0 26px; width: 26px; height: 30px; padding: 4px; margin: 0; }
   .tray-icon { width: 18px; height: 18px; }
-  .taskbar-clock { flex: 0 0 auto; margin-left: 0; font-size: 10px; }
-  .taskbar-clock-full { display: none; }
-  .taskbar-clock-compact { display: inline; }
   .tray-button:focus-visible, .taskbar-tab:focus-visible, .taskbar-label:focus-visible { outline: 1px dotted currentColor; outline-offset: -3px; }
   .system-panel { display: none; }
   .mobile-system-signal {
@@ -507,6 +504,7 @@
     color: #9cffc1;
     font: 8px Consolas, "Courier New", monospace;
     letter-spacing: 0.04em;
+    pointer-events: none;
   }
 }
 @media (max-width: 768px) {
@@ -523,9 +521,6 @@
 }
 @media (max-width: 480px) {
   .desktop-icons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
-  .system-tray { gap: 1px; }
-  .tray-button { flex-basis: 24px; width: 24px; padding: 3px; }
-  .taskbar-clock { font-size: 9px; }
 }
 
 @media (min-width: 1600px) {

@@ -90,10 +90,21 @@ function useExperienceExit() {
   return useContext(ExperienceWindowContext).requestExit
 }
 
+function revealMobileTerminal(panel) {
+  if (!panel || !window.matchMedia('(max-width: 1024px)').matches) return
+  const terminal = panel.closest('.experience-native-window')
+  const workspace = terminal?.closest('.experience-workspace')
+  if (!workspace) return
+  const inset = Number.parseFloat(getComputedStyle(workspace).paddingTop) || 0
+  workspace.scrollTo({ top: Math.max(0, terminal.offsetTop - inset), behavior: 'smooth' })
+}
+
 function DesktopTerminalWindow({ id, title, position, className = '', autoFocus = false, children }) {
   const { activeWindowId, focusWindow, registerWindow, requestExit } = useContext(ExperienceWindowContext)
   const [minimized, setMinimized] = useState(false)
   const tabRef = useRef(null)
+  const panelRef = useRef(null)
+  const revealOnMountRef = useRef(autoFocus)
   const taskbarTabs = document.querySelector('.taskbar-tabs')
 
   useEffect(() => registerWindow(id), [id, registerWindow])
@@ -101,8 +112,12 @@ function DesktopTerminalWindow({ id, title, position, className = '', autoFocus 
   useEffect(() => {
     if (activeWindowId === id && window.matchMedia('(max-width: 1024px)').matches) {
       tabRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      if (!minimized && revealOnMountRef.current) {
+        revealMobileTerminal(panelRef.current)
+        revealOnMountRef.current = false
+      }
     }
-  }, [activeWindowId, id])
+  }, [activeWindowId, id, minimized])
 
   useEffect(() => {
     if (autoFocus) {
@@ -127,7 +142,7 @@ function DesktopTerminalWindow({ id, title, position, className = '', autoFocus 
         preserveClosingState
         animationDuration={EXPERIENCE_WINDOW_ANIMATION_MS}
       >
-        <div className="experience-terminal-panel">{children}</div>
+        <div ref={panelRef} className="experience-terminal-panel">{children}</div>
       </Window>
       {taskbarTabs && createPortal(
         <button
@@ -135,9 +150,12 @@ function DesktopTerminalWindow({ id, title, position, className = '', autoFocus 
           type="button"
           className={`taskbar-tab experience-taskbar-tab ${minimized ? 'is-minimized' : ''} ${activeWindowId === id && !minimized ? 'active' : ''}`.trim()}
           title={title}
+          aria-pressed={activeWindowId === id && !minimized}
           onClick={() => {
+            revealOnMountRef.current = minimized
             setMinimized(false)
             focusWindow(id)
+            if (!minimized) revealMobileTerminal(panelRef.current)
           }}
         >
           {title}
@@ -917,7 +935,9 @@ function ExperienceLayer({ experience, onComplete, onSceneChange, onSystemIndica
 
   return (
     <ExperienceWindowContext.Provider value={{ activeWindowId, focusWindow: setActiveWindowId, registerWindow, requestExit }}>
-      {experienceContent}
+      <div className={`experience-workspace is-${readyExperience.key}`}>
+        {experienceContent}
+      </div>
     </ExperienceWindowContext.Provider>
   )
 }

@@ -189,7 +189,6 @@ function getTaskbarTime() {
       day: '2-digit',
       year: 'numeric'
     }),
-    compact: now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }),
     iso: now.toISOString()
   }
 }
@@ -220,8 +219,7 @@ function TaskbarClock() {
 
   return (
     <time className="taskbar-clock" dateTime={time.iso} title={time.full} aria-label={time.full}>
-      <span className="taskbar-clock-full">{time.full}</span>
-      <span className="taskbar-clock-compact" aria-hidden="true">{time.compact}</span>
+      {time.full}
     </time>
   )
 }
@@ -1043,9 +1041,9 @@ function Desktop({
             </button>
           </div>
 
-          <div className="taskbar-divider" />
+          <div className="taskbar-divider taskbar-label-divider" aria-hidden="true" />
           <div className="taskbar-mode">{desktopContent.modeLabel}: {mode}</div>
-          <div className="taskbar-divider" />
+          <div className="taskbar-divider taskbar-mode-divider" aria-hidden="true" />
 
           <div ref={taskbarTabsRef} className="taskbar-tabs" aria-label="Open windows">
             {windows.map(win => (
@@ -1054,6 +1052,7 @@ function Desktop({
                 key={win.id}
                 className={`taskbar-tab ${activeWindow === win.id ? 'active' : ''}`}
                 title={win.title}
+                aria-pressed={activeWindow === win.id && !win.minimized}
                 onClick={() => restoreWindow(win.id)}
               >
                 {win.title}
@@ -1063,7 +1062,7 @@ function Desktop({
         </div>
 
         <div className="taskbar-right">
-          <div className="taskbar-divider" />
+          <div className="taskbar-divider taskbar-tray-divider" aria-hidden="true" />
 
           <div className="system-tray" role="toolbar" aria-label="System tray">
             <DuckroDiscovery onActivate={onDuckroRequest} />
@@ -1092,7 +1091,7 @@ function Desktop({
             </button>
           </div>
 
-          <div className="taskbar-divider" />
+          <div className="taskbar-divider taskbar-clock-divider" aria-hidden="true" />
 
           <TaskbarClock />
         </div>

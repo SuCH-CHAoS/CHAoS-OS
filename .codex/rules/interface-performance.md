@@ -20,9 +20,10 @@
 
 - Desktop, tablet, portrait, landscape, and narrow screens are presentations of
   the same website. Keep every required action reachable without page overflow.
-- Retain the compact single-row taskbar: fit tray controls and clock, reserve the
-  remaining space for horizontally scrollable task tabs, and keep the mode label
-  desktop-only. The tray itself must not become a scrolling strip.
+- Retain the compact single-row taskbar: fit tray controls, reserve the remaining
+  space for horizontally scrollable task tabs, and keep the clock and mode label
+  desktop-only. Keep mobile separators between the OS label, task tabs, and tray.
+  The tray itself must not become a scrolling strip.
 - Use existing mobile window layout, safe-area handling, keyboard accommodation,
   and scroll regions. Avoid viewport hacks that hide controls below the fold.
 - Keep controls large enough for reliable touch, spaced without waste or overlap.
