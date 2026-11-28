@@ -174,6 +174,16 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
 
   return {
+    server: {
+      fs: {
+        deny: [
+          // Retain Vite's default protections when adding private project paths.
+          '.env', '.env.*', '*.{crt,pem}', '**/.git/**',
+          '**/.chaos-backups/**', '**/scripts/private/**', '**/Content Sync.cmd',
+          '**/+', '**/+/**'
+        ]
+      }
+    },
     plugins: [
       react(),
       contentMediaManifest(),

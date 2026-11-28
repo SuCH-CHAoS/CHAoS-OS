@@ -147,6 +147,8 @@ Builds emit `content-media-manifest.json` with hashes and download locations for
 
 The private Windows sync launcher and its implementation are intentionally ignored by Git. It runs only when opened, requires an explicit source and confirmation, and creates compressed JSON-plus-media backups before replacements. A GitHub update commits only content/media paths, leaving unrelated code edits alone, and waits for the Pages media inventory rather than assuming a successful push means the live files have updated. New helper code must be deployed once before full live synchronization is available. No administrator password or session cookie is saved in the tool, backups, or repository.
 
+Manual backups under `.chaos-backups/` are local-only and excluded from Git. Vite also blocks web requests for that folder, private sync scripts, and the launcher. Keep backups outside `public/` and `src/assets/`; those directories contain website files intended for publication. Backups are not encrypted by these protections.
+
 ## Project Structure
 
 ```text

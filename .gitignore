@@ -19,6 +19,7 @@ dist-ssr
 .env*
 !.env.example
 .dev.vars*
+# Manual backups stay local, including all content-sync snapshots.
 .chaos-backups/
 scripts/private/
 /Content Sync.cmd
