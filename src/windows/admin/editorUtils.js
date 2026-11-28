@@ -20,6 +20,22 @@ export function getValueAtPath(source, path) {
   return path.reduce((value, key) => value?.[key], source)
 }
 
+export function applyRawDrafts(content, rawDrafts, sections) {
+  let nextContent = content
+  for (const [sectionId, rawDraft] of Object.entries(rawDrafts)) {
+    const section = sections.find(item => item.id === sectionId)
+    if (!section) continue
+    let parsed
+    try {
+      parsed = JSON.parse(rawDraft)
+    } catch {
+      throw new Error(`Invalid JSON in ${section.label}. Fix that section before continuing; your draft is kept.`)
+    }
+    nextContent = setValueAtPath(nextContent, section.path, parsed)
+  }
+  return nextContent
+}
+
 function copyPathContainer(value) {
   if (Array.isArray(value)) return [...value]
   return value && typeof value === 'object' ? { ...value } : value

@@ -308,6 +308,18 @@
   background: #f0f0f0;
 }
 
+.admin-editor-notice {
+  flex: 0 0 auto;
+  max-height: 5em;
+  overflow: auto;
+  padding: 6px 8px;
+  border: 1px solid #808080;
+  background: #ffffe1;
+  font-size: 11px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
 .admin-editor-copy,
 .admin-editor-hint {
   font-size: 11px;

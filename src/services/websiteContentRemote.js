@@ -6,6 +6,7 @@ import {
   MAX_ASSET_FILE_SIZE,
   hasWebsiteContentShape
 } from '../shared/websiteContentContract.js'
+import { AdminApiError, requestAdminApi } from './adminApi.js'
 
 export { hasWebsiteContentShape } from '../shared/websiteContentContract.js'
 
@@ -67,25 +68,33 @@ export async function saveRemoteWebsiteContent(content) {
     throw new Error('Website content is incomplete.')
   }
 
-  const response = await fetch(ADMIN_CONTENT_API_PATH, {
+  const payload = await requestAdminApi(ADMIN_CONTENT_API_PATH, {
     method: 'PUT',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json'
     },
-    credentials: 'same-origin',
     body: JSON.stringify(content)
   })
-  const payload = await response.json().catch(() => null)
-
-  if (!response.ok || !hasWebsiteContentShape(payload?.content)) {
-    throw new Error(payload?.error ?? 'Content could not be saved.')
+  if (!hasWebsiteContentShape(payload.content)) {
+    throw new AdminApiError('The save response is incomplete. Reload Content to verify the live copy before saving again.')
   }
 
   return payload.content
 }
 
-export async function uploadWebsiteAsset(file, folder = 'website') {
+export async function loadAdminWebsiteContent({ signal } = {}) {
+  const payload = await requestAdminApi(ADMIN_CONTENT_API_PATH, {
+    signal,
+    headers: { Accept: 'application/json' }
+  })
+  if (payload.content !== null && !hasWebsiteContentShape(payload.content)) {
+    throw new AdminApiError('Saved content is incomplete. Repair or restore the D1 record before editing; no fallback content has been published.')
+  }
+  return payload
+}
+
+export async function uploadWebsiteAsset(file, folder = 'website', { signal } = {}) {
   if (!file) {
     throw new Error('Choose a file to upload.')
   }
@@ -97,55 +106,45 @@ export async function uploadWebsiteAsset(file, folder = 'website') {
   const formData = new FormData()
   formData.set('file', file)
   formData.set('folder', folder)
-  const response = await fetch(ADMIN_ASSET_API_PATH, {
+  const payload = await requestAdminApi(ADMIN_ASSET_API_PATH, {
     method: 'POST',
-    credentials: 'same-origin',
+    signal,
     body: formData
   })
-  const payload = await response.json().catch(() => null)
-
-  if (!response.ok || !payload?.publicUrl) {
-    throw new Error(payload?.error ?? 'Asset upload failed.')
+  if (!payload.publicUrl) {
+    throw new AdminApiError('The upload response is incomplete. The file has not been attached to your draft.')
   }
 
   return payload.publicUrl
 }
 
-export async function getCloudflareSession() {
+export async function getCloudflareSession({ signal } = {}) {
   if (import.meta.env.DEV) {
     return null
   }
 
-  const response = await fetch(ADMIN_SESSION_API_PATH, {
-    headers: { Accept: 'application/json' },
-    credentials: 'same-origin'
+  const payload = await requestAdminApi(ADMIN_SESSION_API_PATH, {
+    signal,
+    headers: { Accept: 'application/json' }
   })
 
-  if (!response.ok) {
-    throw new Error('Admin session could not be verified.')
-  }
-
-  const payload = await response.json().catch(() => null)
   return payload?.authenticated ? payload : null
 }
 
 export async function signInAdmin(email, password) {
-  const response = await fetch(ADMIN_SESSION_API_PATH, {
+  const payload = await requestAdminApi(ADMIN_SESSION_API_PATH, {
     method: 'POST',
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json'
     },
-    credentials: 'same-origin',
     body: JSON.stringify({
       email: email.trim(),
       password
     })
   })
-  const payload = await response.json().catch(() => null)
-
-  if (!response.ok || !payload?.authenticated) {
-    throw new Error(payload?.error ?? 'Sign-in failed. Check your credentials and try again.')
+  if (!payload.authenticated) {
+    throw new AdminApiError('Sign-in failed. Check your credentials and try again.')
   }
 
   return payload
@@ -154,14 +153,9 @@ export async function signInAdmin(email, password) {
 export async function signOutAdmin() {
   if (import.meta.env.DEV) return
 
-  const response = await fetch(ADMIN_SESSION_API_PATH, {
-    method: 'DELETE',
-    credentials: 'same-origin'
+  await requestAdminApi(ADMIN_SESSION_API_PATH, {
+    method: 'DELETE'
   })
-
-  if (!response.ok) {
-    throw new Error('Sign-out failed.')
-  }
 }
 
 export function isAllowedAdminSession(session) {

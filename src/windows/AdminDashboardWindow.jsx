@@ -13,19 +13,22 @@ import {
   getCloudflareSession,
   getRemoteContentStatus,
   isAllowedAdminSession,
-  loadRemoteWebsiteContent,
+  loadAdminWebsiteContent,
+  hasWebsiteContentShape,
   saveRemoteWebsiteContent,
   signInAdmin,
   signOutAdmin
 } from '../services/websiteContentRemote'
 import {
+  applyRawDrafts,
   cloneJsonValue,
   deepJsonEqual,
   formatJson,
   getValueAtPath,
   setValueAtPath
 } from './admin/editorUtils'
-import { supportsStructuredSection } from './admin/structuredSections'
+import { hasStructuredSectionShape, supportsStructuredSection } from './admin/structuredSections'
+import { AdminEditorContext } from './admin/AdminEditorContext'
 
 const ADMIN_FILE_LABEL = 'src\\data\\websiteContent.json'
 const REMOTE_CONTENT_LABEL = 'Cloudflare D1 website_content.main'
@@ -208,19 +211,6 @@ function AdminSectionTree({
   )
 }
 
-function applyRawDrafts(content, rawDrafts) {
-  let nextContent = cloneJsonValue(content)
-
-  Object.entries(rawDrafts).forEach(([sectionId, rawDraft]) => {
-    const section = ADMIN_SECTIONS.find((item) => item.id === sectionId)
-    if (!section) return
-
-    nextContent = setValueAtPath(nextContent, section.path, JSON.parse(rawDraft))
-  })
-
-  return nextContent
-}
-
 function createBackupFilename() {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-').replace('T', '_').replace('Z', '')
   return `chaos-os-content-backup_${timestamp}.json`
@@ -230,6 +220,7 @@ function AdminHomePanel({
   isDirty,
   status,
   busy,
+  saveBlocked,
   storageLabel,
   onSelectSection,
   onReload,
@@ -365,7 +356,7 @@ function AdminHomePanel({
             type="button"
             className="admin-toolbar-button is-primary"
             onClick={onSave}
-            disabled={busy || !isDirty}
+            disabled={saveBlocked}
           >
             Save All
           </button>
@@ -383,7 +374,9 @@ function AdminLoginPanel({
   error,
   onEmailChange,
   onPasswordChange,
-  onSubmit
+  onSubmit,
+  hasPendingEdits,
+  onDownloadBackup
 }) {
   return (
     <div className="admin-login-surface">
@@ -403,6 +396,7 @@ function AdminLoginPanel({
             value={email}
             onChange={(event) => onEmailChange(event.target.value)}
             autoComplete="off"
+            disabled={busy}
           />
         </label>
 
@@ -414,11 +408,20 @@ function AdminLoginPanel({
             value={password}
             onChange={(event) => onPasswordChange(event.target.value)}
             autoComplete="off"
+            disabled={busy}
           />
         </label>
 
         {error ? <div className="admin-login-error">{error}</div> : null}
         <div className="admin-login-status">{status}</div>
+        {hasPendingEdits ? (
+          <div className="admin-empty-panel">
+            Your pending edits are still here. Signing in again will not replace them.
+            <button type="button" className="admin-toolbar-button" onClick={onDownloadBackup} disabled={busy}>
+              Download Backup
+            </button>
+          </div>
+        ) : null}
 
         <button
           type="submit"
@@ -443,7 +446,9 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     ? 'Sign in to edit live Cloudflare content.'
     : 'Cloudflare functions run after deployment. Local dev fallback active.'
   )
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(remoteStatus.configured)
+  const [uploadCount, setUploadCount] = useState(0)
+  const [remoteContentReady, setRemoteContentReady] = useState(false)
   const [adminSession, setAdminSession] = useState(null)
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
@@ -456,6 +461,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
 
   const isHomeSection = activeSection.home === true
   const supportsStructuredEditor = !isHomeSection && activeSection.structured && supportsStructuredSection(activeSection.id)
+    && hasStructuredSectionShape(activeSection.id, draftContent)
   const activeEditorMode = isHomeSection
     ? 'home'
     : supportsStructuredEditor
@@ -481,8 +487,21 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     || sectionContentDirty
   const isDirty = contentDirty || Object.keys(rawDrafts).length > 0
   const canUseRemoteContent = remoteStatus.configured && isAllowedAdminSession(adminSession)
-  const storageLabel = canUseRemoteContent ? REMOTE_CONTENT_LABEL : ADMIN_FILE_LABEL
+  const storageLabel = remoteStatus.configured ? REMOTE_CONTENT_LABEL : ADMIN_FILE_LABEL
   const needsRemoteLogin = remoteStatus.configured && !canUseRemoteContent
+  const working = busy || uploadCount > 0
+  const saveBlocked = working || !isDirty || (remoteStatus.configured && !remoteContentReady)
+
+  const handleSessionExpired = useCallback((error) => {
+    setAdminSession(null)
+    setAuthEmail('')
+    setAuthPassword('')
+    setStatus(error.message)
+  }, [])
+
+  const handleUploadChange = useCallback((delta) => {
+    setUploadCount(count => Math.max(0, count + delta))
+  }, [])
 
   const applyRemoteContent = useCallback((content, nextStatus) => {
     setSavedContent(content)
@@ -492,21 +511,26 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     setStatus(nextStatus)
   }, [])
 
-  const loadRemoteDraft = useCallback(async (successStatus = 'Cloudflare content loaded.') => {
-    const result = await loadRemoteWebsiteContent()
-
-    if (!result.ok) {
-      const emptyRemote = result.reason === 'Remote content is empty or incomplete.'
-      setStatus(emptyRemote
-        ? 'Cloudflare content is empty. Your local draft will stay local until you save an edit.'
-        : 'Cloudflare content could not be loaded. Your local draft will stay local.'
-      )
-      return false
+  const loadRemoteDraft = useCallback(async (successStatus = 'Cloudflare content loaded.', signal) => {
+    const result = await loadAdminWebsiteContent({ signal })
+    if (signal?.aborted) return
+    setRemoteContentReady(true)
+    if (result.content === null) {
+      setStatus('Cloudflare content is empty. No content is published until you intentionally save an edit.')
+    } else {
+      applyRemoteContent(result.content, successStatus)
     }
-
-    applyRemoteContent(result.content, successStatus)
-    return true
   }, [applyRemoteContent])
+
+  useEffect(() => {
+    if (!isDirty) return
+    const warnBeforeLeaving = event => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', warnBeforeLeaving)
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving)
+  }, [isDirty])
 
   useEffect(() => {
     setHotlineMsg?.('CHAoS Control Desk online.')
@@ -514,6 +538,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
 
   useEffect(() => {
     let cancelled = false
+    const controller = new AbortController()
 
     async function initializeDashboard() {
       if (!remoteStatus.configured) {
@@ -521,13 +546,13 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       }
 
       try {
-        const session = await getCloudflareSession()
+        const session = await getCloudflareSession({ signal: controller.signal })
 
         if (cancelled) return
 
         if (isAllowedAdminSession(session)) {
           setAdminSession(session)
-          await loadRemoteDraft('Cloudflare session restored.')
+          await loadRemoteDraft('Cloudflare session restored.', controller.signal)
           return
         }
 
@@ -541,10 +566,13 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
         }
 
         setStatus('Sign in to edit live Cloudflare content.')
-      } catch {
+      } catch (error) {
         if (!cancelled) {
-          setStatus('Unable to verify the Cloudflare session.')
+          if (error.status === 401) handleSessionExpired(error)
+          else setStatus(error.message || 'Unable to verify the Cloudflare session.')
         }
+      } finally {
+        if (!cancelled) setBusy(false)
       }
     }
 
@@ -552,11 +580,13 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
 
     return () => {
       cancelled = true
+      controller.abort()
     }
-  }, [loadRemoteDraft, remoteStatus.configured])
+  }, [handleSessionExpired, loadRemoteDraft, remoteStatus.configured])
 
   const handleAdminSignIn = async (event) => {
     event.preventDefault()
+    if (working) return
     setBusy(true)
     setAuthError('')
     setStatus('Checking credentials...')
@@ -571,12 +601,16 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
 
       setAdminSession(nextSession)
       setAuthPassword('')
-      await loadRemoteDraft('Cloudflare signed in. Live content ready.')
+      if (isDirty) {
+        setStatus('Signed in again. Your pending edits are kept; press Save All to retry.')
+      } else {
+        await loadRemoteDraft('Cloudflare signed in. Live content ready.')
+      }
       setHotlineMsg?.('Control desk authenticated.')
     } catch (error) {
-      const message = error instanceof Error && error.message === 'This account is not authorized to edit this website.'
-        ? error.message
-        : 'Sign-in failed. Check your credentials and try again.'
+      const message = error.status === 401
+        ? 'Sign-in failed. Check your credentials and try again.'
+        : error.message || 'Sign-in failed. Try again.'
       setAuthEmail('')
       setAuthPassword('')
       setAuthError(message)
@@ -588,6 +622,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   }
 
   const handleAdminSignOut = async () => {
+    if (working) return
     setBusy(true)
     let signOutFailed = false
 
@@ -602,7 +637,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       setAuthError('')
       setStatus(signOutFailed
         ? 'Dashboard session cleared. Reload the page if you need to verify sign-out.'
-        : 'Signed out. Local draft remains visible.'
+        : 'Signed out. Your pending draft is kept until you close Control Desk.'
       )
       setHotlineMsg?.('Control desk signed out.')
       setBusy(false)
@@ -610,6 +645,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   }
 
   const handleDashboardClose = async () => {
+    if (working || (isDirty && !window.confirm('Discard pending edits and return to Desktop? Download Backup first if you want to keep them.'))) return
     setBusy(true)
     let reloadToClearSession = false
 
@@ -634,6 +670,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   }
 
   const handleSelectSection = (sectionId) => {
+    if (working || !commitRawDrafts()) return
     const nextSection = ADMIN_SECTIONS.find((section) => section.id === sectionId)
     if (!nextSection) return
 
@@ -643,11 +680,27 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   }
 
   const handleModeChange = (nextMode) => {
+    if (working || !commitRawDrafts()) return
     setEditorModes((prev) => ({
       ...prev,
       [activeSection.id]: nextMode
     }))
     setStatus(`${activeSection.label}: ${nextMode === 'structured' ? 'structured' : 'raw JSON'} editor.`)
+  }
+
+  const commitRawDrafts = () => {
+    try {
+      const content = applyRawDrafts(draftContent, rawDrafts, ADMIN_SECTIONS)
+      if (!hasWebsiteContentShape(content)) {
+        throw new Error('Keep all six top-level website sections as JSON objects. Your raw draft is kept.')
+      }
+      setDraftContent(content)
+      setRawDrafts({})
+      return true
+    } catch (error) {
+      setStatus(error.message)
+      return false
+    }
   }
 
   const handleDraftChange = (event) => {
@@ -666,9 +719,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     })
 
     if (!activeSection.path.length) {
-      const resetContent = createWebsiteContentSnapshot()
-      setSavedContent(resetContent)
-      setDraftContent(resetContent)
+      setDraftContent(savedContent)
       setRawDrafts({})
       setStatus('Reset full control-desk draft.')
       return
@@ -693,6 +744,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   }
 
   const reloadContent = async () => {
+    if (working || (isDirty && !window.confirm('Discard pending edits and load the saved copy? Download Backup first if needed.'))) return
     if (remoteStatus.configured) {
       if (!canUseRemoteContent) {
         setStatus('Reload blocked: Control Desk sign-in required.')
@@ -706,8 +758,9 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       try {
         await loadRemoteDraft('Cloudflare content refreshed.')
         setHotlineMsg?.('Control desk refreshed from Cloudflare.')
-      } catch {
-        setStatus('Cloudflare content could not be reloaded.')
+      } catch (error) {
+        if (error.status === 401) handleSessionExpired(error)
+        else setStatus(error.message || 'Cloudflare content could not be reloaded. Your draft is kept.')
         setHotlineMsg?.('Control desk reload failed.')
       } finally {
         setBusy(false)
@@ -759,7 +812,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
 
   const downloadBackup = () => {
     try {
-      const nextContent = applyRawDrafts(draftContent, rawDrafts)
+      const nextContent = applyRawDrafts(draftContent, rawDrafts, ADMIN_SECTIONS)
       const backupBlob = new Blob([`${JSON.stringify(nextContent, null, 2)}\n`], {
         type: 'application/json'
       })
@@ -782,6 +835,11 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   }
 
   const saveSection = async () => {
+    if (working) return
+    if (remoteStatus.configured && !remoteContentReady) {
+      setStatus('Save blocked: load the current live content successfully before saving. Your draft is kept.')
+      return
+    }
     if (remoteStatus.configured && !canUseRemoteContent) {
       setStatus('Save blocked: Control Desk sign-in required.')
       setHotlineMsg?.('Control desk needs sign-in.')
@@ -798,7 +856,8 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     setStatus('Saving all pending changes...')
 
     try {
-      const nextContent = applyRawDrafts(draftContent, rawDrafts)
+      const nextContent = cloneJsonValue(applyRawDrafts(draftContent, rawDrafts, ADMIN_SECTIONS))
+      if (!hasWebsiteContentShape(nextContent)) throw new Error('Website content is incomplete. Keep all six top-level sections; your draft is kept.')
 
       if (remoteStatus.configured) {
         const savedRemoteContent = await saveRemoteWebsiteContent(nextContent)
@@ -820,7 +879,8 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       })
 
       if (!response.ok) {
-        throw new Error(`Save failed with status ${response.status}.`)
+        const payload = await response.json().catch(() => null)
+        throw new Error(payload?.error || `Save failed with status ${response.status}. Your draft is kept.`)
       }
 
       setSavedContent(nextContent)
@@ -829,8 +889,9 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       updateWebsiteContent(nextContent)
       setStatus('All pending content saved to disk.')
       setHotlineMsg?.('Control desk saved.')
-    } catch {
-      setStatus('Content could not be saved. Confirm the admin session and Cloudflare bindings.')
+    } catch (error) {
+      if (error.status === 401) handleSessionExpired(error)
+      else setStatus(error.message || 'Content could not be saved. Your draft is kept.')
       setHotlineMsg?.('Control desk save failed.')
     } finally {
       setBusy(false)
@@ -838,6 +899,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   }
 
   return (
+    <AdminEditorContext.Provider value={{ onUploadChange: handleUploadChange, onSessionExpired: handleSessionExpired }}>
     <div className="admin-dashboard-shell">
       <div className="admin-toolbar">
         <div className="admin-toolbar-brand">
@@ -853,7 +915,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
             type="button"
             className="admin-toolbar-button"
             onClick={handleAdminSignOut}
-            disabled={busy}
+            disabled={working}
           >
             Sign Out
           </button>
@@ -862,7 +924,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
           type="button"
           className="admin-toolbar-button"
           onClick={handleDashboardClose}
-          disabled={busy}
+          disabled={working}
         >
           Return Desktop
         </button>
@@ -870,12 +932,12 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
 
       <label className="admin-section-picker">
         Section
-        <select value={activeSection.id} onChange={event => handleSelectSection(event.target.value)}>
+        <select value={activeSection.id} onChange={event => handleSelectSection(event.target.value)} disabled={working}>
           {ADMIN_SECTIONS.map(section => <option key={section.id} value={section.id}>{section.label}</option>)}
         </select>
       </label>
       <div className="admin-dashboard-body">
-        <aside className="admin-dashboard-sidebar">
+        <aside className="admin-dashboard-sidebar" inert={working}>
           <div className="admin-pane-titlebar">
             <span>Sections</span>
             <span className="admin-pane-caption">{ADMIN_SECTIONS.length} targets</span>
@@ -898,7 +960,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
             </span>
           </div>
 
-          <div className="admin-editor-surface">
+          <div className="admin-editor-surface" inert={working && !needsRemoteLogin} aria-busy={working}>
             {needsRemoteLogin ? (
               <AdminLoginPanel
                 email={authEmail}
@@ -909,20 +971,32 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
                 onEmailChange={setAuthEmail}
                 onPasswordChange={setAuthPassword}
                 onSubmit={handleAdminSignIn}
+                hasPendingEdits={isDirty}
+                onDownloadBackup={downloadBackup}
               />
+            ) : !remoteContentReady && remoteStatus.configured ? (
+              <div className="admin-empty-panel" role="status">
+                <p>{status}</p>
+                <p>The live copy must load before editing. Nothing from the fallback has been published.</p>
+                <button type="button" className="admin-toolbar-button" onClick={reloadContent} disabled={working}>
+                  Reload Content
+                </button>
+              </div>
             ) : isHomeSection ? (
               <AdminHomePanel
                 isDirty={isDirty}
                 status={status}
-                busy={busy}
+                busy={working}
+                saveBlocked={saveBlocked}
                 storageLabel={storageLabel}
                 onSelectSection={handleSelectSection}
                 onReload={reloadContent}
                 onSave={saveSection}
-                    onDownloadBackup={downloadBackup}
+                onDownloadBackup={downloadBackup}
               />
             ) : (
               <>
+                <div className="admin-editor-notice" role="status" aria-live="polite">{uploadCount > 0 ? 'Uploading file. Wait for it to finish before saving or switching sections.' : status}</div>
                 <div className="admin-editor-meta">
                   <div className="admin-editor-copy">{activeSection.description}</div>
                   <div className="admin-editor-hint">
@@ -997,7 +1071,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
                     type="button"
                     className="admin-toolbar-button is-primary"
                     onClick={saveSection}
-                    disabled={busy || !isDirty}
+                    disabled={saveBlocked}
                   >
                     Save All
                   </button>
@@ -1042,6 +1116,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
         <span>{status}</span>
       </div>
     </div>
+    </AdminEditorContext.Provider>
   )
 }
 

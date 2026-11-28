@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import {
   appendArrayItemAtPath,
+  applyRawDrafts,
   cloneJsonValue,
   ensureUniqueStringId,
   getNextNumericId,
@@ -10,6 +11,7 @@ import {
   removeArrayItemAtPath,
   setValueAtPath
 } from '../src/windows/admin/editorUtils.js'
+import { hasStructuredSectionShape } from '../src/windows/admin/structuredSections.js'
 
 const seed = JSON.parse(await readFile(new URL('../src/data/websiteContent.json', import.meta.url), 'utf8'))
 
@@ -76,6 +78,9 @@ test('optional assets and unsaved edits retain identical backup JSON semantics',
   const expected = originalSetValueAtPath(cleared, ['about', 'name'], 'Unsaved edit')
   assert.equal(JSON.stringify(next), JSON.stringify(expected))
   assert.equal(JSON.parse(JSON.stringify(next)).about.name, 'Unsaved edit')
+  const saved = cloneJsonValue(next)
+  assert.equal(Object.hasOwn(saved.about, 'profileImage'), false)
+  assert.equal(saved.about.name, 'Unsaved edit')
 })
 
 test('generated identifiers remain unique after additions and removals', () => {
@@ -113,4 +118,39 @@ test('invalid paths still throw instead of silently creating missing containers'
     assert.throws(() => originalSetValueAtPath(source, ['missing', 'field'], 'value'), TypeError)
     assert.throws(() => setValueAtPath(source, ['missing', 'field'], 'value'), TypeError)
   }
+})
+
+test('raw drafts are applied before subsequent structured edits instead of overriding them later', () => {
+  const original = cloneJsonValue(seed)
+  const sections = [{ id: 'all', label: 'All Content', path: [] }, { id: 'about', label: 'About', path: ['about'] }]
+  const rawContent = setValueAtPath(seed, ['about', 'name'], 'Raw name')
+  const committed = applyRawDrafts(seed, { all: JSON.stringify(rawContent) }, sections)
+  const edited = setValueAtPath(committed, ['about', 'role'], 'Later structured edit')
+  assert.equal(edited.about.name, 'Raw name')
+  assert.equal(edited.about.role, 'Later structured edit')
+  assert.deepEqual(seed, original)
+})
+
+test('invalid raw drafts identify the section without changing existing content', () => {
+  const original = cloneJsonValue(seed)
+  assert.throws(() => applyRawDrafts(seed, { about: '{' }, [{ id: 'about', label: 'About', path: ['about'] }]), /Invalid JSON in About/)
+  assert.deepEqual(seed, original)
+})
+
+test('structured editors accept the current content and empty project/category lists', () => {
+  const sections = ['desktop', 'about', 'socials', 'applications-root', 'applications-projects', 'shell-projects', 'shell-networking', 'arcade-projects']
+  for (const section of sections) assert.equal(hasStructuredSectionShape(section, seed), true, section)
+  const empty = cloneJsonValue(seed)
+  empty.applications.categories = []
+  empty.shell.projects = []
+  empty.shell.networkingProjects = []
+  empty.arcade.projects = []
+  for (const section of sections) assert.equal(hasStructuredSectionShape(section, empty), true, section)
+})
+
+test('malformed raw collections use JSON instead of crashing a structured editor', () => {
+  assert.equal(hasStructuredSectionShape('about', { about: {} }), false)
+  assert.equal(hasStructuredSectionShape('applications-projects', { applications: { categories: [null] } }), false)
+  const malformed = setValueAtPath(seed, ['shell', 'projects'], [{ highlights: null }])
+  assert.equal(hasStructuredSectionShape('shell-projects', malformed), false)
 })

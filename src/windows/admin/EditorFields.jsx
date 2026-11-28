@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { uploadWebsiteAsset } from '../../services/websiteContentRemote'
 import { PUBLIC_ASSET_HINT } from './editorUtils'
+import { AdminEditorContext } from './AdminEditorContext'
 
 const APPLICATION_PREVIEW_TONES = [
   'teal',
@@ -71,23 +72,35 @@ export function AssetInput({
   allowDocuments = false
 }) {
   const fileInputRef = useRef(null)
+  const uploadRef = useRef(null)
+  const editor = useContext(AdminEditorContext)
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+
+  useEffect(() => () => uploadRef.current?.abort(), [])
 
   const handleUpload = async (event) => {
     const file = event.target.files?.[0]
     event.target.value = ''
-    if (!file) return
+    if (!file || uploadRef.current) return
 
+    const controller = new AbortController()
+    uploadRef.current = controller
+    editor?.onUploadChange(1)
     setUploading(true)
     setUploadError('')
     try {
-      const publicUrl = await uploadWebsiteAsset(file, folder)
-      onChange(publicUrl)
+      const publicUrl = await uploadWebsiteAsset(file, folder, { signal: controller.signal })
+      if (!controller.signal.aborted) onChange(publicUrl)
     } catch (error) {
-      setUploadError(error instanceof Error ? error.message : 'File upload failed.')
+      if (!controller.signal.aborted) {
+        setUploadError(error instanceof Error ? error.message : 'File upload failed.')
+        if (error.status === 401) editor?.onSessionExpired(error)
+      }
     } finally {
-      setUploading(false)
+      uploadRef.current = null
+      editor?.onUploadChange(-1)
+      if (!controller.signal.aborted) setUploading(false)
     }
   }
 
@@ -103,6 +116,7 @@ export function AssetInput({
           value={value ?? ''}
           onChange={(event) => onChange(event.target.value)}
           placeholder="Paste a URL or upload a file"
+          disabled={uploading}
         />
         <input
           ref={fileInputRef}
@@ -302,7 +316,7 @@ export function SocialLinksEditor({
         ) : null}
 
         {links.map((link, index) => (
-          <div key={`${link.id}-${index}`} className="admin-list-item">
+          <div key={`social-${index}`} className="admin-list-item">
             <div className="admin-field-grid">
               <TextInput
                 label="ID"
@@ -373,7 +387,7 @@ export function ScreenshotListEditor({
         ) : null}
 
         {screenshots.map((screenshot, index) => (
-          <div key={`${screenshot.id}-${index}`} className="admin-list-item">
+          <div key={`preview-${index}`} className="admin-list-item">
             <div className="admin-field-grid">
               <TextInput
                 label="Preview ID"

@@ -137,6 +137,8 @@ The public site starts from the bundled JSON and attempts to load valid publishe
 
 Control Desk offers structured editing for the main sections, category/project management, and raw JSON for advanced edits. Hosted uploads go to R2 and are served through `/content-assets/`. A file can be at most **12 MB**, and the server checks supported file types. Bundled fallback media lives under `public/`.
 
+If your session expires during an edit, sign in again inside Control Desk. The pending draft stays in memory and is not replaced by live content; press **Save All** to retry. It is not stored across a full page refresh. Failed saves keep the draft and show the API error in the active editor, including on mobile. Reloading or closing a dirty desk asks before discarding edits. Wait for uploads to finish before saving; a successful upload still needs **Save All** to publish its URL.
+
 **Download Backup** exports the current draft as JSON, including unsaved edits. Invalid raw JSON must be corrected before exporting. An upload or downloaded backup is not a substitute for saving the content record.
 
 Hosted edits do not automatically rewrite local files or GitHub. There is no background local-sync task or automatic backup-retention service in this repository. Keep private backups outside Git; copying live content into the bundled fallback is a separate, deliberate maintenance step.
