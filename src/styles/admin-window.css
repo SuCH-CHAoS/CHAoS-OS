@@ -1015,3 +1015,13 @@
     padding: 7px;
   }
 }
+.admin-repository-review { display: grid; gap: 12px; min-width: 0; }
+.admin-repository-fields { display: grid; gap: 8px; }
+.admin-repository-field { display: grid; gap: 5px; min-width: 0; padding: 8px; border: 1px solid #808080; background: #e4e4e4; }
+.admin-repository-field > span:first-child { font-weight: bold; }
+.admin-repository-value { display: block; max-height: 120px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.5 "Courier New", monospace; }
+.admin-repository-error { color: #a00000; overflow-wrap: anywhere; }
+.admin-repository-visual { min-width: 0; padding: 4px; border: 2px inset #fff; background: #000; }
+.admin-repository-visual .project-visual-image { margin: 12px auto; }
+.admin-repository-import .admin-asset-field { flex-wrap: wrap; }
+.admin-repository-import .admin-asset-field .admin-field-input { flex: 1 1 240px; }

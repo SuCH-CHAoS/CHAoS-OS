@@ -7,6 +7,7 @@ import {
 } from './applicationsData'
 import FolderIcon from './applications/FolderIcon'
 import ApplicationsPreviewCard from './applications/ApplicationsPreviewCard'
+import ProjectLinks from '../components/ProjectLinks'
 
 function ApplicationsProjectWindow({ category, project }) {
   const applicationsExplorerRoot = getApplicationsExplorerRoot()
@@ -132,15 +133,7 @@ function ApplicationsProjectWindow({ category, project }) {
               <fieldset className="applications-project-group">
                 <legend>Repository</legend>
                 <div className="applications-project-panel-body">
-                  <a
-                    className="applications-project-link"
-                    href={project.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <img src={githubIcon} alt="" aria-hidden="true" />
-                    <span>{project.githubLabel}</span>
-                  </a>
+                  <ProjectLinks project={project} className="applications-project-link" repositoryIcon={githubIcon} />
 
                   <p className="applications-pane-copy">{project.repositoryNote}</p>
                 </div>

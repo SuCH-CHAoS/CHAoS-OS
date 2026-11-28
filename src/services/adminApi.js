@@ -10,14 +10,16 @@ export class AdminApiError extends Error {
 }
 
 export async function requestAdminApi(path, options = {}) {
+  const { responseType, ...requestOptions } = options
   let response
   try {
-    response = await fetch(path, { ...options, credentials: 'same-origin' })
+    response = await fetch(path, { ...requestOptions, credentials: 'same-origin' })
   } catch (error) {
     if (error.name === 'AbortError') throw error
     throw new AdminApiError('Cannot reach Control Desk. Check your connection and try again. Your draft has not been discarded.')
   }
 
+  if (response.ok && responseType === 'blob') return response.blob()
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
     const message = response.status === 401 && (path !== ADMIN_SESSION_API_PATH || options.method !== 'POST')

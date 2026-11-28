@@ -1,27 +1,31 @@
 import { Buffer } from 'node:buffer'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
-import { contentMediaManifest } from './tools/contentMedia.js'
-import { ADMIN_CONTENT_API_PATH, ADMIN_SESSION_API_PATH } from './src/shared/websiteContentContract.js'
+import { contentMediaManifest, safeLocalPath } from './tools/contentMedia.js'
+import { ADMIN_ASSET_API_PATH, ADMIN_CONTENT_API_PATH, ADMIN_SESSION_API_PATH, MAX_ASSET_FILE_SIZE, hasWebsiteContentShape } from './src/shared/websiteContentContract.js'
+import { ADMIN_REPOSITORY_API_PATH } from './src/shared/repositoryImport.js'
+import { importRepository, RepositoryImportError } from './cloudflare/repository.js'
+import { getUploadContentType, isSafeAnimatedSvg } from './src/shared/projectVisual.js'
+import { safeAssetFolder, safeAssetName } from './cloudflare/admin.js'
 
 const ADMIN_SESSION_TTL_MS = 30 * 60 * 1000
 
-const websiteContentPath = fileURLToPath(
-  new URL('./src/data/websiteContent.json', import.meta.url)
-)
-
-async function readRequestBody(request) {
+async function readRequestBody(request, limit = Infinity, binary = false) {
   const chunks = []
+  let size = 0
 
   for await (const chunk of request) {
+    size += chunk.length
+    if (size > limit) throw new Error('Request exceeds the upload limit.')
     chunks.push(chunk)
   }
 
-  return Buffer.concat(chunks).toString('utf8')
+  const bytes = Buffer.concat(chunks)
+  return binary ? bytes : bytes.toString('utf8')
 }
 
 function sendJson(response, statusCode, payload) {
@@ -32,7 +36,7 @@ function sendJson(response, statusCode, payload) {
 }
 
 function safeCompareText(input, expected) {
-  if (!input || !expected) return false
+  if (typeof input !== 'string' || !input || !expected) return false
 
   const inputBuffer = Buffer.from(input)
   const expectedBuffer = Buffer.from(expected)
@@ -65,7 +69,7 @@ function isLocalRequest(request) {
   )
 }
 
-function chaosAdminContentApi(adminPassphrase) {
+export function chaosAdminContentApi(adminPassphrase, githubToken) {
   const adminSessions = new Map()
 
   const createAdminSession = () => {
@@ -93,38 +97,85 @@ function chaosAdminContentApi(adminPassphrase) {
     name: 'chaos-admin-content-api',
     apply: 'serve',
     configureServer(server) {
-      server.middlewares.use(ADMIN_SESSION_API_PATH, async (request, response, next) => {
-        if (request.method !== 'POST') {
-          next()
-          return
-        }
+      const websiteContentPath = join(server.config.root, 'src', 'data', 'websiteContent.json')
+      server.middlewares.use(ADMIN_REPOSITORY_API_PATH, async (request, response) => {
+        if (!isLocalRequest(request) || !hasActiveAdminSession(getAdminToken(request))) return sendJson(response, 401, { error: 'Admin session required.' })
+        if (request.method !== 'GET') return sendJson(response, 405, { error: 'Method not allowed.' })
+        const controller = new AbortController()
+        const cancel = () => { if (!response.writableEnded) controller.abort() }
+        response.once('close', cancel)
+        try {
+          const url = new URL(request.originalUrl || `${ADMIN_REPOSITORY_API_PATH}${request.url}`, 'http://localhost')
+          const result = await importRepository(new Request(url, { signal: controller.signal }), { CHAOS_GITHUB_TOKEN: githubToken })
+          if (controller.signal.aborted) return
+          if (result instanceof Response) {
+            response.statusCode = result.status
+            result.headers.forEach((value, name) => response.setHeader(name, value))
+            response.end(Buffer.from(await result.arrayBuffer()))
+          } else sendJson(response, 200, result)
+        } catch (error) {
+          if (!controller.signal.aborted) sendJson(response, error instanceof RepositoryImportError ? error.status : 502, { error: error instanceof RepositoryImportError ? error.message : 'Repository import failed. Your project has not changed.' })
+        } finally { response.removeListener('close', cancel) }
+      })
 
+      server.middlewares.use(ADMIN_ASSET_API_PATH, async (request, response) => {
+        if (!isLocalRequest(request) || !hasActiveAdminSession(getAdminToken(request))) return sendJson(response, 401, { error: 'Admin session required.' })
+        if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed.' })
+        try {
+          const bytes = await readRequestBody(request, MAX_ASSET_FILE_SIZE + 65536, true)
+          const form = await new Request('http://localhost/upload', { method: 'POST', headers: { 'Content-Type': request.headers['content-type'] || '' }, body: bytes }).formData()
+          const file = form.get('file')
+          if (!(file instanceof File) || file.size > MAX_ASSET_FILE_SIZE) return sendJson(response, 400, { error: 'Choose a supported file, 12 MB or smaller.' })
+          const contentType = await getUploadContentType(file)
+          if (!contentType) return sendJson(response, 400, { error: 'This file type is not supported.' })
+          if (contentType === 'image/svg+xml' && !isSafeAnimatedSvg(await file.text())) return sendJson(response, 400, { error: 'SVG contains unsupported or active content.' })
+          const folder = safeAssetFolder(form.get('folder'))
+          const name = `${randomUUID()}-${safeAssetName(file.name)}`
+          const relative = `public/content-assets/${folder}`
+          await mkdir(await safeLocalPath(server.config.root, relative), { recursive: true })
+          await writeFile(await safeLocalPath(server.config.root, `${relative}/${name}`), Buffer.from(await file.arrayBuffer()))
+          sendJson(response, 200, { publicUrl: `/content-assets/${folder}/${name}` })
+        } catch { sendJson(response, 400, { error: 'File upload failed. Check its type and size.' }) }
+      })
+
+      server.middlewares.use(ADMIN_SESSION_API_PATH, async (request, response) => {
         try {
           if (!isLocalRequest(request)) {
             sendJson(response, 403, { ok: false })
             return
           }
 
+          if (request.method === 'GET') {
+            if (!hasActiveAdminSession(getAdminToken(request))) {
+              return sendJson(response, 401, { error: 'Local admin sign-in required.' })
+            }
+            return sendJson(response, 200, { authenticated: true })
+          }
+
+          if (request.method === 'DELETE') {
+            adminSessions.delete(getAdminToken(request))
+            return sendJson(response, 200, { ok: true })
+          }
+
+          if (request.method !== 'POST') return sendJson(response, 405, { error: 'Method not allowed.' })
+
           if (!adminPassphrase) {
-            sendJson(response, 404, { ok: false })
+            sendJson(response, 503, { error: 'Local editing is not configured. Set CHAOS_ADMIN_PASSPHRASE in .env.local, restart npm run dev, then sign in here. Hosted credentials are not used locally.', code: 'LOCAL_ADMIN_NOT_CONFIGURED' })
             return
           }
 
-          const requestBody = await readRequestBody(request)
+          const requestBody = await readRequestBody(request, 4096)
           const parsedBody = JSON.parse(requestBody)
 
           if (!safeCompareText(parsedBody?.passphrase, adminPassphrase)) {
-            sendJson(response, 403, { ok: false })
+            sendJson(response, 401, { error: 'Local sign-in failed. Check your local passphrase.' })
             return
           }
 
           const token = createAdminSession()
           sendJson(response, 200, { ok: true, token })
-        } catch (error) {
-          sendJson(response, 500, {
-            ok: false,
-            error: error instanceof Error ? error.message : 'Unknown admin session error.'
-          })
+        } catch {
+          sendJson(response, 400, { error: 'Local sign-in request is invalid.' })
         }
       })
 
@@ -152,17 +203,22 @@ function chaosAdminContentApi(adminPassphrase) {
           }
 
           const requestBody = await readRequestBody(request)
-          const parsedContent = JSON.parse(requestBody)
+          let parsedContent
+          try { parsedContent = JSON.parse(requestBody) }
+          catch { return sendJson(response, 400, { error: 'Content must be valid JSON. Your draft has not been saved.' }) }
+          if (!hasWebsiteContentShape(parsedContent)) {
+            return sendJson(response, 400, { error: 'Website content is incomplete. Keep all six top-level sections; your draft has not been saved.' })
+          }
           const nextFileContent = `${JSON.stringify(parsedContent, null, 2)}\n`
 
           await writeFile(websiteContentPath, nextFileContent, 'utf8')
           server.watcher.emit('change', websiteContentPath)
 
           sendJson(response, 200, { ok: true })
-        } catch (error) {
+        } catch {
           sendJson(response, 500, {
             ok: false,
-            error: error instanceof Error ? error.message : 'Unknown admin save error.'
+            error: 'Local content could not be read or saved. Check file access; your draft is kept.'
           })
         }
       })
@@ -187,7 +243,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       contentMediaManifest(),
-      chaosAdminContentApi(env.CHAOS_ADMIN_PASSPHRASE)
+      chaosAdminContentApi(env.CHAOS_ADMIN_PASSPHRASE, env.CHAOS_GITHUB_TOKEN)
     ]
   }
 })

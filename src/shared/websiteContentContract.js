@@ -6,7 +6,7 @@ export const MAX_ASSET_FILE_SIZE = 12 * 1024 * 1024
 export const ASSET_CONTENT_TYPES = Object.freeze([
   'application/msword', 'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'image/avif', 'image/gif', 'image/jpeg', 'image/png', 'image/webp', 'image/x-icon'
+  'image/apng', 'image/avif', 'image/gif', 'image/jpeg', 'image/png', 'image/svg+xml', 'image/webp', 'image/x-icon'
 ])
 
 export function isSafeContentRelativePath(value) {

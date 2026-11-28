@@ -301,49 +301,6 @@
   animation: shellProjectRasterNoise 1180ms steps(3, end) 300ms both;
 }
 
-.shell-pixel-art {
-  width: min(100%, 240px);
-  aspect-ratio: 4 / 3;
-  display: grid;
-  grid-template-columns: repeat(16, 1fr);
-  gap: 1px;
-  border: 1px solid #808080;
-  padding: 6px;
-  background: #000;
-  image-rendering: pixelated;
-  animation: shellProjectRasterLock 900ms steps(5, end) 560ms both;
-}
-
-.shell-project-image {
-  width: min(100%, 260px);
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  image-rendering: pixelated;
-  border: 1px solid #808080;
-  padding: 6px;
-  background: #000;
-  box-sizing: border-box;
-  animation: shellProjectRasterLock 900ms steps(5, end) 560ms both;
-}
-
-.shell-pixel {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  background: transparent;
-}
-
-.shell-pixel.is-dim {
-  background: rgba(255, 255, 255, 0.5);
-}
-
-.shell-pixel.is-bright {
-  background: #fff;
-}
-
-.shell-pixel.is-pending {
-  opacity: 0;
-}
-
 .shell-project-typed {
   white-space: pre-wrap;
   word-break: break-word;
@@ -448,18 +405,6 @@
   100% {
     opacity: 0;
     clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes shellProjectRasterLock {
-  0% {
-    transform: translate(2px, 0);
-  }
-  50% {
-    transform: translate(-2px, 1px);
-  }
-  100% {
-    transform: translate(0, 0);
   }
 }
 

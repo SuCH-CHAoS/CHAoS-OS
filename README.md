@@ -87,15 +87,16 @@ npm run dev
 
 Open the address Vite prints. Frontend development works without a Cloudflare account or environment file, using `src/data/websiteContent.json`.
 
-For optional local content editing, create `.env.local` from [`.env.example`](.env.example), replace its placeholders, and restart Vite:
+For optional local content editing, use [`.env.example`](.env.example) as the reference for your private `.env.local`. If the file already exists, keep its existing settings and add the missing variable rather than replacing it:
 
-```powershell
-Copy-Item .env.example .env.local
+```dotenv
+# In .env.local, choose your own separate local password:
+CHAOS_ADMIN_PASSPHRASE="your-own-local-passphrase"
 ```
 
-On macOS or Linux, use `cp .env.example .env.local`.
+Restart `npm run dev` after changing the environment file. Never commit this file or give the passphrase a `VITE_` prefix.
 
-Keep the local dev server on loopback. In local development, the configured `CHAOS_ADMIN_PASSPHRASE` entered in Shell opens the file-backed Control Desk. **Save All writes the bundled JSON file on your computer**, not D1. Local Vite does not run Pages Functions or provide the hosted R2 upload API.
+Keep the local dev server on loopback. The configured entry phrase opens Control Desk, where **Local passphrase** signs in to the file editor; entering the server-only local passphrase directly in Shell also works. Repository imports and local uploads require that real local session. Sessions end after 30 minutes or a Vite restart. If a request asks you to sign in again, Control Desk keeps the pending draft in memory; a full page reload does not. **Save All writes the bundled JSON file on your computer**, not D1. Local uploads go to `public/content-assets/`, not R2. Hosted administrator credentials are never needed for local editing.
 
 `npm run preview` serves the production frontend only. It is not a local Cloudflare backend or a production server.
 
@@ -105,7 +106,7 @@ Keep the local dev server on loopback. In local development, the configured `CHA
 
 | Name | Where | Purpose |
 | --- | --- | --- |
-| `VITE_CHAOS_ADMIN_UNLOCK_PHRASE` | Local `.env.local`; Cloudflare build variables | Opens the hosted Control Desk entry. Embedded in the browser bundle, so it is not a secret or authorization check. |
+| `VITE_CHAOS_ADMIN_UNLOCK_PHRASE` | Local `.env.local`; Cloudflare build variables | Opens Control Desk, locally or hosted. Embedded in the browser bundle, so it is not a secret or authorization check. |
 | `CHAOS_ADMIN_PASSPHRASE` | Local `.env.local` only | Optional server-side passphrase for the loopback-only Vite file editor. Not used by the deployed Functions. |
 
 Neither variable is needed just to browse or build the frontend. Do not reuse the hosted administrator password as an entry phrase or local development passphrase.
@@ -121,6 +122,7 @@ Configure these in Cloudflare, **not** in a `VITE_` variable, committed file, or
 | `CHAOS_ADMIN_EMAIL` | Encrypted runtime secret | The allowed administrator email. |
 | `CHAOS_ADMIN_PASSWORD` | Encrypted runtime secret | The administrator password. |
 | `CHAOS_ADMIN_SESSION_SECRET` | Encrypted runtime secret | Signs the short-lived admin session cookie. |
+| `CHAOS_GITHUB_TOKEN` | Optional encrypted runtime secret | Read-only GitHub API access for project imports when the public API allowance is insufficient. Never use a `VITE_` prefix. |
 
 The hosted login validates credentials on the server. Its session cookie is signed, `HttpOnly`, `Secure`, `SameSite=Strict`, and expires after 30 minutes. Closing Control Desk requests sign-out. The login does not prefill the administrator email.
 
@@ -136,6 +138,18 @@ There are two separate kinds of updates:
 The public site starts from the bundled JSON and attempts to load valid published content from `GET /api/content`. The D1 record with ID `main` takes precedence when available. An empty database is valid and falls back to the bundled content; reading the website never seeds or publishes that fallback.
 
 Control Desk offers structured editing for the main sections, category/project management, and raw JSON for advanced edits. Hosted uploads go to R2 and are served through `/content-assets/`. A file can be at most **12 MB**, and the server checks supported file types. Bundled fallback media lives under `public/`.
+
+### Importing Projects From GitHub
+
+In Applications, Shell, Networking, or Arcade, add or select a project and paste its **public repository root URL** into **Import From GitHub**. Choose **Import**, review the available fields and artwork, then **Apply Selected To Draft**. **Save All** is still the only action that publishes the project content to D1. Importing never changes its ID, category, or zone.
+
+The importer reads repository metadata, README sections, languages, and supported dependency manifests. It does not run an AI service, execute repository code, or invent missing features. You can edit every imported field. **Refresh From Repository** leaves manually changed fields unchecked; only fields you select are replaced, and missing data never clears existing values.
+
+To identify project artwork in the README, use `![CHAoS preview](docs/project-preview.webp)` with a file committed to that repository. GIF, animated WebP/APNG, PNG, JPEG, AVIF, and restricted animated SVG are supported. Without a marker, choose an image from the review list. Files are resolved at the imported commit, checked, and copied to R2 only when you apply that visual. Visitors load the saved asset, not GitHub. Uploading artwork does not publish the draft; unused uploads follow the same lifecycle as other Control Desk uploads.
+
+Shell project windows show the supplied artwork without cropping. Missing or failed artwork shows a plain terminal information panel, not a stock pixel animation. [Artwork and AI export guidelines](docs/project-previews.md) describe the supported SVG subset and README format.
+
+Imports require the existing administrator session. Only public `github.com/owner/repository` URLs and image files inside that repository are supported; external README images, private repositories, HTML, and JavaScript are not imported. The optional `CHAOS_GITHUB_TOKEN` stays server-side and cannot make private repositories importable. Local Vite development uses its existing loopback bearer session; applied images are stored under `public/content-assets/`, and content still needs an explicit local save. The optional token can also be configured in local `.env.local`, never a frontend variable. No import polls GitHub in the background.
 
 If your session expires during an edit, sign in again inside Control Desk. The pending draft stays in memory and is not replaced by live content; press **Save All** to retry. It is not stored across a full page refresh. Failed saves keep the draft and show the API error in the active editor, including on mobile. Reloading or closing a dirty desk asks before discarding edits. Wait for uploads to finish before saving; a successful upload still needs **Save All** to publish its URL.
 

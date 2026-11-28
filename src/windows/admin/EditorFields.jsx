@@ -2,6 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { uploadWebsiteAsset } from '../../services/websiteContentRemote'
 import { PUBLIC_ASSET_HINT } from './editorUtils'
 import { AdminEditorContext } from './AdminEditorContext'
+import { PROJECT_VISUAL_ACCEPT } from '../../shared/projectVisual'
 
 const APPLICATION_PREVIEW_TONES = [
   'teal',
@@ -68,7 +69,7 @@ export function AssetInput({
   onChange,
   hint = PUBLIC_ASSET_HINT,
   folder = 'website',
-  accept = 'image/png,image/jpeg,image/gif,image/webp,image/avif,image/x-icon',
+  accept = 'image/png,image/apng,image/jpeg,image/gif,image/webp,image/avif,image/x-icon,.png,.apng,.jpg,.jpeg,.gif,.webp,.avif,.ico',
   allowDocuments = false
 }) {
   const fileInputRef = useRef(null)
@@ -90,7 +91,7 @@ export function AssetInput({
     setUploading(true)
     setUploadError('')
     try {
-      const publicUrl = await uploadWebsiteAsset(file, folder, { signal: controller.signal })
+      const publicUrl = await uploadWebsiteAsset(file, folder, { signal: controller.signal, token: editor?.token })
       if (!controller.signal.aborted) onChange(publicUrl)
     } catch (error) {
       if (!controller.signal.aborted) {
@@ -422,6 +423,7 @@ export function ScreenshotListEditor({
                 value={screenshot.imagePath ?? screenshot.image ?? ''}
                 onChange={(value) => onChange(index, { ...screenshot, imagePath: value || undefined })}
                 folder="applications/previews"
+                accept={PROJECT_VISUAL_ACCEPT}
                 hint={PUBLIC_ASSET_HINT}
               />
             </div>

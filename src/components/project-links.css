@@ -1,0 +1,4 @@
+.project-links { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-block: 12px; }
+.project-links a { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; color: inherit; text-decoration: underline; overflow-wrap: anywhere; }
+.project-links a:focus-visible { outline: 1px dotted currentColor; outline-offset: 3px; }
+.project-links img { width: 20px; height: 20px; image-rendering: pixelated; }

@@ -722,7 +722,7 @@
   color: #202020;
 }
 
-.applications-project-link {
+.project-links.applications-project-link a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -738,7 +738,7 @@
   text-decoration: none;
 }
 
-.applications-project-link img {
+.project-links.applications-project-link a img {
   width: 14px;
   height: 14px;
 }

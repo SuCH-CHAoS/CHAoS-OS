@@ -6,9 +6,8 @@ import {
   safeAssetFolder,
   safeAssetName
 } from '../../cloudflare/admin.js'
-import { ASSET_CONTENT_TYPES, MAX_ASSET_FILE_SIZE } from '../../src/shared/websiteContentContract.js'
-
-const ALLOWED_CONTENT_TYPES = new Set(ASSET_CONTENT_TYPES)
+import { MAX_ASSET_FILE_SIZE } from '../../src/shared/websiteContentContract.js'
+import { getUploadContentType, isSafeAnimatedSvg } from '../../src/shared/projectVisual.js'
 
 export async function onRequestPost(context) {
   if (!(await hasValidAdminSession(context.request, context.env))) {
@@ -39,8 +38,13 @@ export async function onRequestPost(context) {
     return jsonResponse({ error: 'Files must be 12 MB or smaller.' }, 400)
   }
 
-  if (!ALLOWED_CONTENT_TYPES.has(file.type)) {
+  const contentType = await getUploadContentType(file)
+  if (!contentType) {
     return jsonResponse({ error: 'This file type is not supported.' }, 400)
+  }
+
+  if (contentType === 'image/svg+xml' && !isSafeAnimatedSvg(await file.text())) {
+    return jsonResponse({ error: 'SVG must be self-contained shapes, text, and SMIL animation, without scripts, styles, links, or external resources.' }, 400)
   }
 
   const objectPath = `${folder}/${crypto.randomUUID()}-${safeAssetName(file.name)}`
@@ -48,7 +52,7 @@ export async function onRequestPost(context) {
   try {
     await bucket.put(objectPath, file.stream(), {
       httpMetadata: {
-        contentType: file.type || 'application/octet-stream'
+        contentType
       }
     })
 

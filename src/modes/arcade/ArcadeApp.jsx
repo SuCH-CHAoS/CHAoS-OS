@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useReducer, useRef, useState } from 'reac
 import './arcade.css'
 import websiteContent from '../../data/websiteContent'
 import SnakeGame from './SnakeGame'
+import ProjectLinks from '../../components/ProjectLinks'
 import ArcadeSecrets from './ArcadeSecrets'
 import { ARCADE_SECRETS, MOBILE_SNAKE_CODE, advanceSnakeCode, arcadeSecretsReducer, createArcadeSecrets } from './arcadeSecretState'
 import DuckSprite from '../../experiences/duckro/DuckSprite'
@@ -569,6 +570,7 @@ function ArcadeApp({ modeOptions, onExit, setHotlineMsg, setIdleHotlineMsg }) {
 
                 <p className="details-objective">{selectedProject.objective}</p>
                 <p className="details-narrative">{selectedProject.narrative}</p>
+                <ProjectLinks project={selectedProject} />
                 <div className="details-label">TECHNICAL FOCUS</div>
                 <ul className="details-list">
                   {selectedProject.technical.map((line) => (

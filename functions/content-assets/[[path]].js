@@ -1,4 +1,5 @@
 import { getAssetBucket } from '../../cloudflare/admin.js'
+import { assetSecurityHeaders } from '../../src/shared/projectVisual.js'
 
 export async function onRequestGet(context) {
   const bucket = getAssetBucket(context.env)
@@ -18,7 +19,7 @@ export async function onRequestGet(context) {
   const headers = new Headers()
   headers.set('Cache-Control', 'public, max-age=31536000, immutable')
   headers.set('Content-Type', object.httpMetadata?.contentType ?? 'application/octet-stream')
-  headers.set('X-Content-Type-Options', 'nosniff')
+  for (const [name, value] of Object.entries(assetSecurityHeaders(object.httpMetadata?.contentType))) headers.set(name, value)
 
   if (object.httpEtag) {
     headers.set('ETag', object.httpEtag)

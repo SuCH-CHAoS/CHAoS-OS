@@ -157,6 +157,7 @@ function ShellTerminalWindow({
   const outputRef = useRef(null)
   const inputRef = useRef(null)
   const glitchTimerRef = useRef(null)
+  const commandRequestRef = useRef(null)
 
   const replaceOutput = useCallback((lines) => {
     setHistory(lines ?? [])
@@ -192,6 +193,7 @@ function ShellTerminalWindow({
 
   useEffect(() => () => {
     clearTimeout(glitchTimerRef.current)
+    commandRequestRef.current?.abort()
   }, [])
 
   const focusInput = useCallback(() => {
@@ -224,7 +226,7 @@ function ShellTerminalWindow({
   }, [onOpenProjectWindow, replaceOutput, setHotlineMsg])
   const specialChannelCommand = getSpecialChannelCommand()
 
-  const runCommand = useCallback(async (rawCommand) => {
+  const runCommand = useCallback(async (rawCommand, signal) => {
     const trimmed = rawCommand.trim()
     const lowerCommand = trimmed.toLowerCase()
     const normalizedCommand = lowerCommand.replace(/[^a-z0-9]/g, '')
@@ -236,7 +238,8 @@ function ShellTerminalWindow({
       return
     }
 
-    const adminResult = await onPrivateCommand?.(trimmed)
+    const adminResult = await onPrivateCommand?.(trimmed, { signal })
+    if (signal?.aborted) return
 
     if (adminResult?.ok) {
       setView('terminal')
@@ -362,9 +365,15 @@ function ShellTerminalWindow({
 
   const handleSubmit = useCallback(async (event) => {
     event.preventDefault()
+    if (commandRequestRef.current) return
+    const controller = new AbortController()
+    commandRequestRef.current = controller
     const nextCommand = command
     setCommand('')
-    await runCommand(nextCommand)
+    try { await runCommand(nextCommand, controller.signal) }
+    finally {
+      if (commandRequestRef.current === controller) commandRequestRef.current = null
+    }
   }, [command, runCommand])
 
   const activeCollection = useMemo(() => getProjectCollection(view), [view])

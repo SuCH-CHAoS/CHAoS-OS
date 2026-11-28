@@ -9,10 +9,6 @@ const AVAILABLE_EASTER_EGG_KEYS = new Set([
   'runner'
 ])
 
-export function getPixelArtMaps() {
-  return websiteContent.shell.pixelArtMaps
-}
-
 export function getShellProjects() {
   return websiteContent.shell.projects
 }

@@ -30,7 +30,7 @@ export function hasStructuredSectionShape(sectionId, content) {
     case 'shell-projects':
     case 'shell-networking': {
       const projects = content.shell?.[sectionId === 'shell-projects' ? 'projects' : 'networkingProjects']
-      return Boolean(content.shell?.pixelArtMaps) && objects(projects) && projects.every(project => strings(project.highlights))
+      return objects(projects) && projects.every(project => strings(project.highlights))
     }
     case 'arcade-projects':
       return Boolean(content.arcade?.zoneLabels) && objects(content.arcade?.projects) && content.arcade.projects.every(project => ['platforms', 'technical', 'hotline'].every(key => strings(project[key])))

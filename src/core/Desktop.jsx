@@ -1,6 +1,6 @@
 ﻿import { useCallback, useEffect, useState, useRef } from 'react'
 import '../styles/desktop.css'
-import Window, { WINDOW_CLOSE_REQUEST_EVENT } from './Window'
+import Window, { WINDOW_CLOSE_REQUEST_EVENT, WINDOW_RESTORE_REQUEST_EVENT } from './Window'
 import FallbackImage from '../components/FallbackImage'
 import ExperienceLayer from '../experiences/ExperienceLayer'
 import { BillCipherWallpaper } from '../experiences/BillCipherTakeover'
@@ -611,6 +611,7 @@ function Desktop({
     const existingWindow = windows.find((window) => window.id === windowConfig.id)
 
     if (existingWindow) {
+      window.dispatchEvent(new CustomEvent(WINDOW_RESTORE_REQUEST_EVENT, { detail: { windowId: windowConfig.id } }))
       setWindows((prev) => prev.map((window) => (
         window.id === windowConfig.id
           ? { ...window, minimized: false }
@@ -655,6 +656,7 @@ function Desktop({
   }
 
   const restoreWindow = (id) => {
+    window.dispatchEvent(new CustomEvent(WINDOW_RESTORE_REQUEST_EVENT, { detail: { windowId: id } }))
     speak('Restoring window.')
     setWindows(prev =>
       prev.map(w => w.id === id ? { ...w, minimized: false } : w)
@@ -743,9 +745,10 @@ function Desktop({
     }, project.hotlineOpen ?? `Opening ${project.name}.`)
   }
 
-  const openAdminDashboard = async (passphrase) => {
+  const openAdminDashboard = async (passphrase, { signal } = {}) => {
     const { requestLocalAdminSession } = await import('../windows/admin/adminSession')
-    const sessionResult = await requestLocalAdminSession(passphrase)
+    const sessionResult = await requestLocalAdminSession(passphrase, { signal })
+    if (signal?.aborted) return { ok: false, ignored: true }
 
     if (!sessionResult.ok) {
       if (sessionResult.ignored) {
@@ -782,6 +785,7 @@ function Desktop({
       }
     }
 
+    if (signal?.aborted) return { ok: false, ignored: true }
     onBeforeAdminOpen?.()
     setAdminSessionToken(sessionResult.token)
     setAdminDashboardPhase('opening')

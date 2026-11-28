@@ -1,5 +1,6 @@
 import { getAssetBucket, getContentDatabase, hasValidAdminSession, jsonResponse, readWebsiteContentRecord } from '../../cloudflare/admin.js'
 import { ASSET_CONTENT_TYPES, MAX_ASSET_FILE_SIZE, isSafeContentRelativePath } from '../../src/shared/websiteContentContract.js'
+import { assetSecurityHeaders, isSafeAnimatedSvg } from '../../src/shared/projectVisual.js'
 
 const TYPES = new Set(ASSET_CONTENT_TYPES)
 
@@ -26,7 +27,7 @@ export async function onRequestGet(context) {
       if (!object) return jsonResponse({ error: 'Media was not found.' }, 404)
       return new Response(object.body, { headers: {
         'Cache-Control': 'no-store', 'Content-Type': object.httpMetadata?.contentType || 'application/octet-stream',
-        'X-Content-Type-Options': 'nosniff', ETag: object.httpEtag
+        ...assetSecurityHeaders(object.httpMetadata?.contentType), ETag: object.httpEtag
       } })
     }
     const list = await bucket.list({ limit: 200, cursor: url.searchParams.get('cursor') || undefined, include: ['httpMetadata'] })
@@ -46,6 +47,7 @@ export async function onRequestPut(context) {
   try {
     const bytes = await context.request.arrayBuffer()
     if (bytes.byteLength !== length) return jsonResponse({ error: 'File size does not match the request.' }, 400)
+    if (type === 'image/svg+xml' && !isSafeAnimatedSvg(new TextDecoder().decode(bytes))) return jsonResponse({ error: 'This SVG contains unsupported or active content.' }, 400)
     const object = await getAssetBucket(context.env).put(key, bytes, {
       httpMetadata: { contentType: type }, onlyIf: new Headers({ 'If-None-Match': '*' })
     })
@@ -67,10 +69,10 @@ export async function onRequestDelete(context) {
     const content = record ? JSON.parse(record.content) : null
     const references = value => {
       if (Array.isArray(value)) return value.some(references)
-      if (value && typeof value === 'object') return Object.values(value).some(references)
+      if (value && typeof value === 'object') return Object.entries(value).some(([field, item]) => field !== 'repositoryImport' && references(item))
       if (typeof value !== 'string') return false
-      if (!/^(?:https?:\/\/|\/?content-assets\/)/i.test(value)) return false
-      try { return decodeURIComponent(new URL(value, context.request.url).pathname) === `/content-assets/${key}` }
+      if (!/^(?:https?:\/\/|(?:\.{1,2}\/)*\/?content-assets\/)/i.test(value)) return false
+      try { return decodeURIComponent(new URL(value, new URL('/', context.request.url)).pathname) === `/content-assets/${key}` }
       catch { return true }
     }
     if (references(content)) return jsonResponse({ error: 'This file is still referenced by live content.' }, 409)

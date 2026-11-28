@@ -7,6 +7,7 @@ const DEFAULT_TASKBAR_HEIGHT = 36
 const WINDOW_EXIT_ANIMATION_MS = 220
 
 export const WINDOW_CLOSE_REQUEST_EVENT = 'chaos-window-close-request'
+export const WINDOW_RESTORE_REQUEST_EVENT = 'chaos-window-restore-request'
 
 function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max)
@@ -71,6 +72,7 @@ function Window({
   const onRequestCloseRef = useRef(onRequestClose)
   const exitTimerRef = useRef(null)
   const finishExitRef = useRef(null)
+  const exitPhaseRef = useRef('')
   const requestCloseRef = useRef(null)
 
   useEffect(() => {
@@ -260,9 +262,11 @@ function Window({
     window.clearTimeout(exitTimerRef.current)
 
     setPhase(nextPhase)
+    exitPhaseRef.current = nextPhase
     const finish = () => {
       if (finishExitRef.current !== finish) return
       finishExitRef.current = null
+      exitPhaseRef.current = ''
       window.clearTimeout(exitTimerRef.current)
       if (!preservePhase) setPhase(nextPhase === 'closing' ? 'closed' : 'idle')
       action?.()
@@ -295,6 +299,19 @@ function Window({
     return () => window.removeEventListener(WINDOW_CLOSE_REQUEST_EVENT, handleCloseRequest)
   }, [windowId])
 
+  useEffect(() => {
+    const handleRestoreRequest = (event) => {
+      if (event.detail?.windowId !== windowId || exitPhaseRef.current !== 'minimizing') return
+      window.clearTimeout(exitTimerRef.current)
+      finishExitRef.current = null
+      exitPhaseRef.current = ''
+      setHasPlayedOpen(true)
+      setPhase('idle')
+    }
+    window.addEventListener(WINDOW_RESTORE_REQUEST_EVENT, handleRestoreRequest)
+    return () => window.removeEventListener(WINDOW_RESTORE_REQUEST_EVENT, handleRestoreRequest)
+  }, [windowId])
+
   if (minimized) return null
 
   const phaseClassName = phase !== 'idle' ? `is-${phase}` : ''
@@ -312,7 +329,8 @@ function Window({
       onAnimationEnd={(event) => {
         if (event.target !== event.currentTarget) return
         if (event.animationName === 'crtWindowPowerOn') setHasPlayedOpen(true)
-        if (event.animationName === 'crtWindowPowerOff' || event.animationName === 'win98WindowMinimize') {
+        if ((event.animationName === 'crtWindowPowerOff' && exitPhaseRef.current === 'closing')
+          || (event.animationName === 'win98WindowMinimize' && exitPhaseRef.current === 'minimizing')) {
           finishExitRef.current?.()
         }
       }}

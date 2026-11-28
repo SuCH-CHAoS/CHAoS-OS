@@ -691,16 +691,32 @@
             "id": "mt1",
             "name": "SYS CTRL",
             "githubUrl": "https://github.com/SuCH-CHAoS/SYS-CTRL",
-            "description": "SYS CTRL is a Windows terminal control deck for routine system maintenance. It combines safe temporary-file cleanup, storage inspection, repair tools, application updates, and power controls in a single console interface.",
+            "description": "SYS CTRL is a Windows terminal multitool for temporary-file cleanup, storage inspection, Windows repairs, app updates, and power controls. A numbered command menu keeps the tools in one place.",
             "githubLabel": "Open repository",
-            "hotlineOpen": "Opened Multi-Tools project: SYS CTRL.",
+            "hotlineOpen": "SYS CTRL loaded.",
             "screenshots": [],
             "windowTitle": "SYS CTRL",
             "technologies": [
               "PowerShell",
               "Batchfile"
             ],
-            "repositoryNote": "This is a published repository on the public GitHub account."
+            "repositoryNote": "This is a published repository on the public GitHub account.",
+            "repositoryImport": {
+              "url": "https://github.com/SuCH-CHAoS/SYS-CTRL",
+              "commit": "102d91dad3ca4e3958be970de4b66da84d240829",
+              "importedAt": "2026-11-28T20:52:19.092Z",
+              "fields": {
+                "githubUrl": "https://github.com/SuCH-CHAoS/SYS-CTRL",
+                "name": "SYS CTRL",
+                "windowTitle": "SYS CTRL",
+                "hotlineOpen": "SYS CTRL loaded.",
+                "description": "SYS CTRL is a Windows terminal multitool for temporary-file cleanup, storage inspection, Windows repairs, app updates, and power controls. A numbered command menu keeps the tools in one place.",
+                "technologies": [
+                  "PowerShell",
+                  "Batchfile"
+                ]
+              }
+            }
           }
         ]
       }

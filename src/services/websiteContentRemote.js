@@ -94,7 +94,7 @@ export async function loadAdminWebsiteContent({ signal } = {}) {
   return payload
 }
 
-export async function uploadWebsiteAsset(file, folder = 'website', { signal } = {}) {
+export async function uploadWebsiteAsset(file, folder = 'website', { signal, token } = {}) {
   if (!file) {
     throw new Error('Choose a file to upload.')
   }
@@ -109,6 +109,7 @@ export async function uploadWebsiteAsset(file, folder = 'website', { signal } = 
   const payload = await requestAdminApi(ADMIN_ASSET_API_PATH, {
     method: 'POST',
     signal,
+    ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}),
     body: formData
   })
   if (!payload.publicUrl) {

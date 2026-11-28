@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import RepositoryImport from './RepositoryImport'
+import ProjectVisual from '../../components/ProjectVisual'
+import { PROJECT_VISUAL_ACCEPT } from '../../shared/projectVisual'
 import {
   appendArrayItemAtPath,
   cloneJsonValue,
@@ -222,7 +225,7 @@ function AboutEditor({
             value={about.profileImage ?? ''}
             onChange={(value) => updateAbout('profileImage', value || undefined)}
             folder="about"
-            accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif"
+            accept="image/png,image/apng,image/jpeg,image/webp,image/gif,.png,.apng,.jpg,.jpeg,.webp,.gif"
             hint="Upload an image or animated GIF (12 MB max), or paste its public URL."
           />
         </div>
@@ -586,6 +589,13 @@ function ApplicationsProjectsEditor({
 
             {selectedProject ? (
               <>
+                <RepositoryImport
+                  key={`${selectedCategory.id}:${selectedProject.id}`}
+                  project={selectedProject}
+                  kind="applications"
+                  onApply={project => onChange(setValueAtPath(content, ['applications', 'categories', selectedCategoryIndex, 'projects', selectedProjectIndex], project))}
+                  onStatusChange={onStatusChange}
+                />
                 <fieldset className="admin-groupbox">
                   <legend>Project Identity</legend>
                   <div className="admin-field-grid">
@@ -635,6 +645,7 @@ function ApplicationsProjectsEditor({
                       value={selectedProject.githubLabel}
                       onChange={(value) => updateProjectField('githubLabel', value)}
                     />
+                    <TextInput label="Live / Demo URL" value={selectedProject.homepageUrl} onChange={value => updateProjectField('homepageUrl', value)} />
                     <TextInput
                       label="Hotline Open Line"
                       value={selectedProject.hotlineOpen}
@@ -722,7 +733,6 @@ function ShellCollectionEditor({
   const selectedProject = projects[selectedProjectIndex] ?? null
   const collectionLabel = collectionKey === 'projects' ? 'Shell' : 'Networking'
   const projectKind = collectionKey === 'projects' ? 'projects' : 'networking'
-  const artOptions = Object.keys(content.shell.pixelArtMaps)
 
   const updateProjectField = (field, value) => {
     if (selectedProjectIndex < 0) return
@@ -748,7 +758,6 @@ function ShellCollectionEditor({
       intro: '',
       details: '',
       highlights: [],
-      art: artOptions[0] ?? '',
       hotlineOpen: `Opened ${collectionLabel.toLowerCase()} project ${nextId}: ${baseName}.`
     }
 
@@ -812,6 +821,13 @@ function ShellCollectionEditor({
         <div className="admin-structured-surface">
           {selectedProject ? (
             <div className="admin-form-stack">
+              <RepositoryImport
+                key={selectedProject.id}
+                project={selectedProject}
+                kind="shell"
+                onApply={project => onChange(setValueAtPath(content, ['shell', collectionKey, selectedProjectIndex], project))}
+                onStatusChange={onStatusChange}
+              />
               <fieldset className="admin-groupbox">
                 <legend>Project Identity</legend>
                 <div className="admin-field-grid">
@@ -832,18 +848,15 @@ function ShellCollectionEditor({
                     value={selectedProject.stack}
                     onChange={(value) => updateProjectField('stack', value)}
                   />
-                  <SelectInput
-                    label="Pixel Art"
-                    value={selectedProject.art}
-                    onChange={(value) => updateProjectField('art', value)}
-                    options={artOptions.map((art) => ({ value: art, label: art }))}
-                  />
+                  <TextInput label="GitHub URL" value={selectedProject.githubUrl} onChange={value => updateProjectField('githubUrl', value)} />
+                  <TextInput label="Live / Demo URL" value={selectedProject.homepageUrl} onChange={value => updateProjectField('homepageUrl', value)} />
                   <AssetInput
-                    label="Visual Image Path"
+                    label="Project Visual"
                     value={selectedProject.imagePath ?? ''}
                     onChange={(value) => updateProjectField('imagePath', value || undefined)}
                     folder="shell/projects"
-                    hint="Optional. Overrides Pixel Art when filled."
+                    accept={PROJECT_VISUAL_ACCEPT}
+                    hint="GIF, animated WebP/APNG, PNG, JPEG, AVIF, or a script-free animated SVG. Without artwork, the terminal shows a plain information panel."
                   />
                 </div>
                 <TextInput
@@ -852,6 +865,8 @@ function ShellCollectionEditor({
                   onChange={(value) => updateProjectField('hotlineOpen', value)}
                 />
               </fieldset>
+
+              <div className="admin-repository-visual"><div className="admin-pane-titlebar">PROJECT://VISUAL_PREVIEW</div><ProjectVisual imagePath={selectedProject.imagePath} title={selectedProject.title} /></div>
 
               <TextAreaInput
                 label="Intro"
@@ -1013,6 +1028,13 @@ function ArcadeProjectsEditor({
         <div className="admin-structured-surface">
           {selectedProject ? (
             <div className="admin-form-stack">
+              <RepositoryImport
+                key={selectedProject.id}
+                project={selectedProject}
+                kind="arcade"
+                onApply={project => onChange(setValueAtPath(content, ['arcade', 'projects', selectedProjectIndex], project))}
+                onStatusChange={onStatusChange}
+              />
               <fieldset className="admin-groupbox">
                 <legend>Project Identity</legend>
                 <div className="admin-field-grid">
@@ -1038,6 +1060,8 @@ function ArcadeProjectsEditor({
                     value={selectedProject.engine}
                     onChange={(value) => updateProjectField('engine', value)}
                   />
+                  <TextInput label="GitHub URL" value={selectedProject.githubUrl} onChange={value => updateProjectField('githubUrl', value)} />
+                  <TextInput label="Live / Demo URL" value={selectedProject.homepageUrl} onChange={value => updateProjectField('homepageUrl', value)} />
                   <TextInput
                     label="Pixel Thumb Key"
                     value={selectedProject.thumb}
@@ -1054,6 +1078,7 @@ function ArcadeProjectsEditor({
                     value={selectedProject.imagePath ?? ''}
                     onChange={(value) => updateProjectField('imagePath', value || undefined)}
                     folder="arcade/projects"
+                    accept={PROJECT_VISUAL_ACCEPT}
                     hint={PUBLIC_ASSET_HINT}
                   />
                 </div>

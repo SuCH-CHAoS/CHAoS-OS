@@ -85,3 +85,21 @@ test('content sync uses an atomic version guard without changing ordinary dashbo
     assert.equal(response.status, changes ? 200 : 409)
   }
 })
+
+test('pruning resolves public relative media paths from the site root and ignores historical import metadata', async () => {
+  for (const [image, historyOnly] of [
+    ['content-assets/about/a.gif', false], ['./content-assets/about/a.gif', false],
+    ['../content-assets/about/a.gif', false], ['/content-assets/about/new.gif', true]
+  ]) {
+    let deleted = 0
+    const data = { ...fixture, shell: { projects: [{ imagePath: image, repositoryImport: { fields: { imagePath: '/content-assets/about/a.gif' } } }] } }
+    const req = await request('?key=about/a.gif', { method: 'DELETE', headers: { 'If-Match': '"old"' } })
+    const response = await media.onRequestDelete({ request: req, env: {
+      ...secrets,
+      CHAOS_CONTENT_DB: { prepare: () => ({ bind: () => ({ first: async () => ({ content: JSON.stringify(data) }) }) }) },
+      CHAOS_ASSETS: { head: async () => ({ httpEtag: '"old"' }), delete: async () => { deleted++ } }
+    } })
+    assert.equal(response.status, historyOnly ? 200 : 409, image)
+    assert.equal(deleted, historyOnly ? 1 : 0)
+  }
+})

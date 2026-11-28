@@ -1,12 +1,10 @@
-import { memo, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import '../styles/shell-window.css'
-import { getPixelArtMaps } from './shellData'
-import useWebsiteContentRevision from '../shared/useWebsiteContentRevision'
+import ProjectVisual from '../components/ProjectVisual'
+import ProjectLinks from '../components/ProjectLinks'
 
 const TYPE_START_DELAY = 520
 const TYPE_LINE_PAUSE = 110
-const PIXEL_BOOT_DELAY = 720
-const PIXEL_STEP = 10
 
 function getInitialProjectTypingState(lineCount) {
   return {
@@ -76,38 +74,6 @@ function useProjectTyping(lines) {
   return typingState
 }
 
-function usePixelBoot(totalCells, enabled) {
-  const [visiblePixelCount, setVisiblePixelCount] = useState(0)
-
-  useEffect(() => {
-    if (!enabled) return undefined
-    let timeoutId
-    let intervalId
-    let nextVisiblePixelCount = 0
-
-    timeoutId = window.setTimeout(() => {
-      intervalId = window.setInterval(() => {
-        nextVisiblePixelCount = Math.min(
-          nextVisiblePixelCount + PIXEL_STEP,
-          totalCells
-        )
-        setVisiblePixelCount(nextVisiblePixelCount)
-
-        if (nextVisiblePixelCount >= totalCells) {
-          window.clearInterval(intervalId)
-        }
-      }, 42)
-    }, PIXEL_BOOT_DELAY)
-
-    return () => {
-      window.clearTimeout(timeoutId)
-      window.clearInterval(intervalId)
-    }
-  }, [enabled, totalCells])
-
-  return visiblePixelCount
-}
-
 function ProjectTypedLine({
   as = 'div',
   className = '',
@@ -130,53 +96,6 @@ function ProjectTypedLine({
 
   return <div className={typedClassName}>{content}</div>
 }
-
-const PixelProjectArt = memo(function PixelProjectArt({ variant, title, imagePath }) {
-  useWebsiteContentRevision()
-  const pixelArtMaps = getPixelArtMaps()
-  const map = pixelArtMaps[variant] || pixelArtMaps.kali
-  const columns = map[0]?.length ?? 0
-  const [failedImagePath, setFailedImagePath] = useState('')
-  const visiblePixelCount = usePixelBoot(map.length * columns, !imagePath || failedImagePath === imagePath)
-
-  if (imagePath && failedImagePath !== imagePath) {
-    return (
-      <img
-        src={imagePath}
-        alt={`${title} visual preview`}
-        className="shell-project-image"
-        onError={() => setFailedImagePath(imagePath)}
-      />
-    )
-  }
-
-  return (
-    <div
-      className="shell-pixel-art"
-      role="img"
-      aria-label={`${title} pixel preview`}
-    >
-      {map.map((row, rowIndex) =>
-        row.split('').map((cell, cellIndex) => {
-          const pixelIndex = rowIndex * columns + cellIndex
-          let className = 'shell-pixel'
-          if (cell === '1') className += ' is-dim'
-          if (cell === '2') className += ' is-bright'
-          if (cell !== '.' && pixelIndex >= visiblePixelCount) {
-            className += ' is-pending'
-          }
-
-          return (
-            <span
-              key={`${rowIndex}-${cellIndex}`}
-              className={className}
-            />
-          )
-        })
-      )}
-    </div>
-  )
-})
 
 function ShellProjectWindow({ project, collectionKey }) {
   const collectionLabel = collectionKey === 'projects'
@@ -307,11 +226,11 @@ function ShellProjectWindow({ project, collectionKey }) {
               )
             })}
           </ul>
+          <ProjectLinks project={project} />
         </div>
 
         <div className="shell-project-visual">
-          <PixelProjectArt
-            variant={project.art}
+          <ProjectVisual
             title={project.title}
             imagePath={project.imagePath}
           />

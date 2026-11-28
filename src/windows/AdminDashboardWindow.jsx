@@ -7,8 +7,12 @@ import {
 } from '../data/websiteContent'
 import {
   ADMIN_CONTENT_API_PATH,
-  createAdminRequestHeaders
+  createAdminRequestHeaders,
+  getLocalAdminSession,
+  signInLocalAdmin,
+  signOutLocalAdmin
 } from './admin/adminSession'
+import { requestAdminApi } from '../services/adminApi'
 import {
   getCloudflareSession,
   getRemoteContentStatus,
@@ -109,7 +113,7 @@ const ADMIN_SECTION_GROUPS = [
         label: 'Shell Root',
         path: ['shell'],
         pathLabel: 'shell',
-        description: 'Terminal boot text, project collections, pixel maps, and hidden protocols.'
+        description: 'Terminal boot text, project collections, and hidden protocols.'
       },
       {
         id: 'shell-projects',
@@ -367,6 +371,7 @@ function AdminHomePanel({
 }
 
 function AdminLoginPanel({
+  local,
   email,
   password,
   status,
@@ -383,12 +388,16 @@ function AdminLoginPanel({
       <form className="admin-login-card" onSubmit={onSubmit} autoComplete="off">
         <div className="admin-home-kicker">PRIVATE CONTENT ACCESS</div>
         <h2>Sign in to Control Desk.</h2>
-        <p>
+        {local ? <p>
+          This is the local file editor, not the live website. Set <code>CHAOS_ADMIN_PASSPHRASE</code> in
+          your private <code>.env.local</code>, restart <code>npm run dev</code>, then enter that
+          passphrase below. Do not use your hosted administrator password.
+        </p> : <p>
           The terminal phrase only opens this door. Your server-side credentials and signed
           session decide whether content can actually be edited.
-        </p>
+        </p>}
 
-        <label className="admin-field">
+        {!local ? <label className="admin-field">
           <span className="admin-field-label">Email</span>
           <input
             className="admin-field-input"
@@ -398,10 +407,10 @@ function AdminLoginPanel({
             autoComplete="off"
             disabled={busy}
           />
-        </label>
+        </label> : null}
 
         <label className="admin-field">
-          <span className="admin-field-label">Password</span>
+          <span className="admin-field-label">{local ? 'Local passphrase' : 'Password'}</span>
           <input
             className="admin-field-input"
             type="password"
@@ -426,7 +435,7 @@ function AdminLoginPanel({
         <button
           type="submit"
           className="admin-toolbar-button is-primary"
-          disabled={busy || !email || !password}
+          disabled={busy || (!local && !email) || !password}
         >
           {busy ? 'Checking...' : 'Sign In'}
         </button>
@@ -444,12 +453,13 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   const [editorModes, setEditorModes] = useState({})
   const [status, setStatus] = useState(remoteStatus.configured
     ? 'Sign in to edit live Cloudflare content.'
-    : 'Cloudflare functions run after deployment. Local dev fallback active.'
+    : 'Sign in with your local passphrase to import repositories and edit files on this computer.'
   )
-  const [busy, setBusy] = useState(remoteStatus.configured)
+  const [busy, setBusy] = useState(true)
   const [uploadCount, setUploadCount] = useState(0)
   const [remoteContentReady, setRemoteContentReady] = useState(false)
   const [adminSession, setAdminSession] = useState(null)
+  const [localToken, setLocalToken] = useState('')
   const [authEmail, setAuthEmail] = useState('')
   const [authPassword, setAuthPassword] = useState('')
   const [authError, setAuthError] = useState('')
@@ -488,12 +498,13 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   const isDirty = contentDirty || Object.keys(rawDrafts).length > 0
   const canUseRemoteContent = remoteStatus.configured && isAllowedAdminSession(adminSession)
   const storageLabel = remoteStatus.configured ? REMOTE_CONTENT_LABEL : ADMIN_FILE_LABEL
-  const needsRemoteLogin = remoteStatus.configured && !canUseRemoteContent
+  const needsLogin = remoteStatus.configured ? !canUseRemoteContent : !localToken
   const working = busy || uploadCount > 0
-  const saveBlocked = working || !isDirty || (remoteStatus.configured && !remoteContentReady)
+  const saveBlocked = working || needsLogin || !isDirty || (remoteStatus.configured && !remoteContentReady)
 
   const handleSessionExpired = useCallback((error) => {
     setAdminSession(null)
+    setLocalToken('')
     setAuthEmail('')
     setAuthPassword('')
     setStatus(error.message)
@@ -541,11 +552,16 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     const controller = new AbortController()
 
     async function initializeDashboard() {
-      if (!remoteStatus.configured) {
-        return
-      }
-
       try {
+        if (!remoteStatus.configured) {
+          const session = await getLocalAdminSession(adminToken, { signal: controller.signal })
+          if (!cancelled && session) {
+            setLocalToken(adminToken)
+            setStatus('Local session ready. Save All writes only to this computer.')
+          }
+          return
+        }
+
         const session = await getCloudflareSession({ signal: controller.signal })
 
         if (cancelled) return
@@ -582,7 +598,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       cancelled = true
       controller.abort()
     }
-  }, [handleSessionExpired, loadRemoteDraft, remoteStatus.configured])
+  }, [adminToken, handleSessionExpired, loadRemoteDraft, remoteStatus.configured])
 
   const handleAdminSignIn = async (event) => {
     event.preventDefault()
@@ -592,6 +608,16 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     setStatus('Checking credentials...')
 
     try {
+      if (!remoteStatus.configured) {
+        const token = await signInLocalAdmin(authPassword)
+        setLocalToken(token)
+        setAuthPassword('')
+        setStatus(isDirty
+          ? 'Signed in again locally. Your pending edits are kept; press Save All to retry.'
+          : 'Local session ready. Repository imports and uploads are available. Save All writes only to this computer.')
+        return
+      }
+
       const nextSession = await signInAdmin(authEmail, authPassword)
 
       if (!isAllowedAdminSession(nextSession)) {
@@ -609,7 +635,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       setHotlineMsg?.('Control desk authenticated.')
     } catch (error) {
       const message = error.status === 401
-        ? 'Sign-in failed. Check your credentials and try again.'
+        ? remoteStatus.configured ? 'Sign-in failed. Check your credentials and try again.' : 'Sign-in failed. Check your local passphrase and try again.'
         : error.message || 'Sign-in failed. Try again.'
       setAuthEmail('')
       setAuthPassword('')
@@ -627,11 +653,13 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     let signOutFailed = false
 
     try {
-      await signOutAdmin()
+      if (remoteStatus.configured) await signOutAdmin()
+      else await signOutLocalAdmin(localToken)
     } catch {
       signOutFailed = true
     } finally {
       setAdminSession(null)
+      setLocalToken('')
       setAuthEmail('')
       setAuthPassword('')
       setAuthError('')
@@ -652,11 +680,12 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     try {
       if (remoteStatus.configured) {
         await signOutAdmin()
-      }
+      } else await signOutLocalAdmin(localToken)
     } catch {
       reloadToClearSession = true
     } finally {
       setAdminSession(null)
+      setLocalToken('')
       setAuthEmail('')
       setAuthPassword('')
       setAuthError('')
@@ -774,7 +803,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       return
     }
 
-    if (!adminToken) {
+    if (!localToken) {
       setStatus('Reload blocked: admin session missing.')
       setHotlineMsg?.('Control desk session missing.')
       return
@@ -784,18 +813,14 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     setStatus('Loading latest file from disk...')
 
     try {
-      const response = await fetch(ADMIN_CONTENT_API_PATH, {
+      const nextContent = await requestAdminApi(ADMIN_CONTENT_API_PATH, {
         method: 'GET',
-        headers: createAdminRequestHeaders(adminToken, {
+        headers: createAdminRequestHeaders(localToken, {
           Accept: 'application/json'
         })
       })
 
-      if (!response.ok) {
-        throw new Error(`Reload failed with status ${response.status}.`)
-      }
-
-      const nextContent = await response.json()
+      if (!hasWebsiteContentShape(nextContent)) throw new Error('Disk content is incomplete. Your draft is kept.')
       setSavedContent(nextContent)
       setDraftContent(nextContent)
       setRawDrafts({})
@@ -803,7 +828,8 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       setStatus('Disk copy loaded.')
       setHotlineMsg?.('Control desk refreshed from disk.')
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Control desk reload failed.')
+      if (error.status === 401) handleSessionExpired(error)
+      else setStatus(error instanceof Error ? error.message : 'Control desk reload failed.')
       setHotlineMsg?.('Control desk reload failed.')
     } finally {
       setBusy(false)
@@ -846,7 +872,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       return
     }
 
-    if (!remoteStatus.configured && (!import.meta.env.DEV || !adminToken)) {
+    if (!remoteStatus.configured && (!import.meta.env.DEV || !localToken)) {
       setStatus('Save blocked: no Cloudflare connection or local admin session.')
       setHotlineMsg?.('Control desk save blocked.')
       return
@@ -870,18 +896,13 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
         return
       }
 
-      const response = await fetch(ADMIN_CONTENT_API_PATH, {
+      await requestAdminApi(ADMIN_CONTENT_API_PATH, {
         method: 'POST',
-        headers: createAdminRequestHeaders(adminToken, {
+        headers: createAdminRequestHeaders(localToken, {
           'Content-Type': 'application/json'
         }),
         body: JSON.stringify(nextContent)
       })
-
-      if (!response.ok) {
-        const payload = await response.json().catch(() => null)
-        throw new Error(payload?.error || `Save failed with status ${response.status}. Your draft is kept.`)
-      }
 
       setSavedContent(nextContent)
       setDraftContent(nextContent)
@@ -899,7 +920,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   }
 
   return (
-    <AdminEditorContext.Provider value={{ onUploadChange: handleUploadChange, onSessionExpired: handleSessionExpired }}>
+    <AdminEditorContext.Provider value={{ token: remoteStatus.configured ? undefined : localToken, onUploadChange: handleUploadChange, onSessionExpired: handleSessionExpired }}>
     <div className="admin-dashboard-shell">
       <div className="admin-toolbar">
         <div className="admin-toolbar-brand">
@@ -908,9 +929,9 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
         </div>
         <div className="admin-toolbar-field">{storageLabel}</div>
         <span className="admin-toolbar-badge">
-          {canUseRemoteContent ? 'CLOUDFLARE' : remoteStatus.configured ? 'SIGN IN' : 'DEV FALLBACK'}
+          {canUseRemoteContent ? 'CLOUDFLARE' : needsLogin ? 'SIGN IN' : 'LOCAL FILES'}
         </span>
-        {canUseRemoteContent ? (
+        {!needsLogin ? (
           <button
             type="button"
             className="admin-toolbar-button"
@@ -960,9 +981,10 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
             </span>
           </div>
 
-          <div className="admin-editor-surface" inert={working && !needsRemoteLogin} aria-busy={working}>
-            {needsRemoteLogin ? (
+          <div className="admin-editor-surface" inert={working && !needsLogin} aria-busy={working}>
+            {needsLogin ? (
               <AdminLoginPanel
+                local={!remoteStatus.configured}
                 email={authEmail}
                 password={authPassword}
                 status={status}

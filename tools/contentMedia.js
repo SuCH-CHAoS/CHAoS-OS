@@ -8,7 +8,7 @@ export const MEDIA_MANIFEST = 'content-media-manifest.json'
 export const SOURCE_MEDIA_PREFIX = '_content-media/'
 export const MEDIA_TYPES = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif',
+  '.gif': 'image/gif', '.webp': 'image/webp', '.apng': 'image/apng', '.avif': 'image/avif',
   '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.bmp': 'image/bmp',
   '.pdf': 'application/pdf', '.doc': 'application/msword',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
