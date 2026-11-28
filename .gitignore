@@ -14,11 +14,14 @@ dist-ssr
 
 # Private local administration and reference files. Never commit these.
 +/
+/+
 *.local
 .env*
 !.env.example
 .dev.vars*
 .chaos-backups/
+scripts/private/
+/Content Sync.cmd
 
 # Editor directories and files
 .vscode/*

@@ -6,19 +6,9 @@ import {
   safeAssetFolder,
   safeAssetName
 } from '../../cloudflare/admin.js'
-import { MAX_ASSET_FILE_SIZE } from '../../src/shared/websiteContentContract.js'
+import { ASSET_CONTENT_TYPES, MAX_ASSET_FILE_SIZE } from '../../src/shared/websiteContentContract.js'
 
-const ALLOWED_CONTENT_TYPES = new Set([
-  'application/msword',
-  'application/pdf',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'image/avif',
-  'image/gif',
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/x-icon'
-])
+const ALLOWED_CONTENT_TYPES = new Set(ASSET_CONTENT_TYPES)
 
 export async function onRequestPost(context) {
   if (!(await hasValidAdminSession(context.request, context.env))) {

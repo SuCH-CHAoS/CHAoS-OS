@@ -5,6 +5,7 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { contentMediaManifest } from './tools/contentMedia.js'
 import { ADMIN_CONTENT_API_PATH, ADMIN_SESSION_API_PATH } from './src/shared/websiteContentContract.js'
 
 const ADMIN_SESSION_TTL_MS = 30 * 60 * 1000
@@ -175,6 +176,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      contentMediaManifest(),
       chaosAdminContentApi(env.CHAOS_ADMIN_PASSPHRASE)
     ]
   }

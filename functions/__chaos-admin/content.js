@@ -52,8 +52,26 @@ export async function onRequestPut(context) {
   }
 
   const updatedAt = new Date().toISOString()
+  const condition = context.request.headers.get('If-Match')
+  let expectedVersion
+  if (condition !== null) {
+    try {
+      expectedVersion = JSON.parse(condition)
+      if (typeof expectedVersion !== 'string' || expectedVersion.length > 100) throw new Error()
+    } catch { return jsonResponse({ error: 'Invalid content version.' }, 400) }
+  }
 
   try {
+    if (condition !== null) {
+      // One SQL statement guards against edits made after a sync comparison.
+      const result = await database.prepare(
+        `INSERT INTO website_content (id, content, updated_at)
+         SELECT ?, ?, ? WHERE (SELECT updated_at FROM website_content WHERE id = ?) IS ?
+         ON CONFLICT(id) DO UPDATE SET content = excluded.content, updated_at = excluded.updated_at`
+      ).bind(CONTENT_ID, JSON.stringify(content), updatedAt, CONTENT_ID, expectedVersion === 'empty' ? null : expectedVersion).run()
+      if (result.meta?.changes !== 1) return jsonResponse({ error: 'Live content changed after comparison. Compare again before syncing.' }, 409)
+      return jsonResponse({ content, updatedAt })
+    }
     await database
       .prepare(
         `INSERT INTO website_content (id, content, updated_at)

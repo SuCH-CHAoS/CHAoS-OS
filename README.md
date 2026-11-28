@@ -141,6 +141,12 @@ Control Desk offers structured editing for the main sections, category/project m
 
 Hosted edits do not automatically rewrite local files or GitHub. There is no background local-sync task or automatic backup-retention service in this repository. Keep private backups outside Git; copying live content into the bundled fallback is a separate, deliberate maintenance step.
 
+Owner-run content/media synchronization is separate from source-code deployment. A full comparison checks every JSON value and the SHA-256 of files under `public/`, `src/assets/`, and the authenticated R2 inventory. Object-key order and JSON formatting do not count as content changes; array order does. External URLs remain references, not copies of third-party websites. Source files, platform routing, credentials, private tools, backups, and the protected local reference directory are not synchronization targets.
+
+Builds emit `content-media-manifest.json` with hashes and download locations for bundled media, plus small copies of imported source images under `/_content-media/`. It contains no content values or credentials. The signed-cookie-protected `/__chaos-admin/media` API inventories/downloads uploads and supports create-only restoration. An existing immutable upload is never overwritten in place. Removal requires authentication, its compared ETag, and an unused-file check against current D1 content. Sync writes can pass `If-Match` to `/__chaos-admin/content` to reject changes made since comparison. Ordinary Control Desk saves retain their existing contract.
+
+The private Windows sync launcher and its implementation are intentionally ignored by Git. It runs only when opened, requires an explicit source and confirmation, and creates compressed JSON-plus-media backups before replacements. A GitHub update commits only content/media paths, leaving unrelated code edits alone, and waits for the Pages media inventory rather than assuming a successful push means the live files have updated. New helper code must be deployed once before full live synchronization is available. No administrator password or session cookie is saved in the tool, backups, or repository.
+
 ## Project Structure
 
 ```text
