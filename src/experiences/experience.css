@@ -192,10 +192,11 @@
 .desktop.is-pantheon-reveal .desktop-icon,
 .desktop.is-pantheon-reveal .system-panel,
 .desktop.is-pantheon-reveal .win98-window:not(.pantheon-architect-window) { outline: 1px solid rgba(122, 255, 247, 0.42); outline-offset: 2px; box-shadow: 0 0 14px rgba(70, 255, 242, 0.18); }
+/* Scene effects apply to settled windows, never their shared entry/exit animation. */
 .desktop.is-pantheon-reset .desktop-icons,
 .desktop.is-pantheon-reset .system-panel,
 .desktop.is-pantheon-reset .taskbar,
-.desktop.is-pantheon-reset .win98-window { animation: pantheonWorldRestart 1780ms steps(6, end) both; }
+.desktop.is-pantheon-reset .win98-window.has-played-open:not(.is-closing, .is-minimizing, .is-closed) { animation: pantheonWorldRestart 1780ms steps(6, end) both; }
 .desktop.is-pantheon-aware .taskbar-label-wrap::after { content: "LEVEL ?"; position: absolute; left: calc(100% + 7px); top: 50%; padding: 2px 4px; border: 1px solid #42a8a1; background: #08282c; color: #b8fffa; font: 700 8px/1 Consolas, "Courier New", monospace; letter-spacing: 0.04em; transform: translateY(-50%); white-space: nowrap; }
 
 .desktop.is-runner { background: radial-gradient(ellipse at 14% 82%, rgba(19, 181, 255, 0.28), transparent 38%), radial-gradient(ellipse at 86% 18%, rgba(247, 43, 148, 0.24), transparent 32%), linear-gradient(168deg, #030711 0%, #071426 52%, #15091d 100%); }
@@ -252,7 +253,7 @@
 }
 
 .desktop.is-wakeup-leaving .desktop-icon,
-.desktop.is-wakeup-leaving .win98-window:not(.experience-delete-log),
+.desktop.is-wakeup-leaving .win98-window.has-played-open:not(.experience-delete-log, .is-closing, .is-minimizing, .is-closed),
 .desktop.is-wakeup-leaving .system-panel,
 .desktop.is-wakeup-leaving .mobile-system-signal,
 .desktop.is-wakeup-leaving .taskbar {
@@ -266,7 +267,7 @@
 .desktop.is-wakeup-leaving .desktop-icon:nth-child(3) { animation-delay: calc(var(--wakeup-icons-start, 0ms) + 560ms); }
 .desktop.is-wakeup-leaving .desktop-icon:nth-child(4) { animation-delay: calc(var(--wakeup-icons-start, 0ms) + 780ms); }
 .desktop.is-wakeup-leaving .desktop-icon:nth-child(5) { animation-delay: calc(var(--wakeup-icons-start, 0ms) + 1000ms); }
-.desktop.is-wakeup-leaving .win98-window:not(.experience-delete-log) { animation-delay: var(--wakeup-delete-delay, 0ms); pointer-events: none; }
+.desktop.is-wakeup-leaving .win98-window.has-played-open:not(.experience-delete-log, .is-closing, .is-minimizing, .is-closed) { animation-delay: var(--wakeup-delete-delay, 0ms); pointer-events: none; }
 .desktop.is-wakeup-leaving .system-panel,
 .desktop.is-wakeup-leaving .mobile-system-signal { animation-delay: 2700ms; }
 .desktop.is-wakeup-leaving .taskbar { animation-delay: 3500ms; }

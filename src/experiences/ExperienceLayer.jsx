@@ -337,7 +337,7 @@ function WakeupExperience({ options, onSceneChange, setHotlineMsg, setPhoneVisib
           <Feed lines={['GREEN CODE DETECTED.', 'LOCATING EXIT VECTOR...', 'CHOICE INTERFACE READY.']} speed={190} />
         </DesktopTerminalWindow>
       )}
-      {phase === 'choice' && (
+      {phase !== 'handshake' && (
         <DesktopTerminalWindow id="wakeup-choice" title="MATRIX://EXIT_VECTOR" position={{ left: 315, top: 165 }} className="experience-wakeup-choice" autoFocus>
           <div className="wakeup-terminal-choice">
             <img src="/experiences/wakeup/pills.png" alt="Two hands offering red and blue pills" />
@@ -345,8 +345,8 @@ function WakeupExperience({ options, onSceneChange, setHotlineMsg, setPhoneVisib
               <p>YOU FOUND THE EXIT VECTOR.</p>
               <p>ONE CHOICE ENDS THE SIMULATION. ONE LETS IT KEEP RUNNING.</p>
               <div className="experience-command-row">
-                <button type="button" onClick={leaveSystem}>[ LEAVE ]</button>
-                <button type="button" onClick={stayInside}>[ STAY ]</button>
+                <button type="button" onClick={leaveSystem} disabled={phase !== 'choice'}>[ LEAVE ]</button>
+                <button type="button" onClick={stayInside} disabled={phase !== 'choice'}>[ STAY ]</button>
               </div>
             </div>
           </div>
