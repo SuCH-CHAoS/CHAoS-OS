@@ -84,6 +84,7 @@
   display: flex;
   flex-direction: column;
   min-height: 100%;
+  min-width: 0;
   padding: 12px 12px 10px;
   background: #000;
   border: 2px solid #404040;
@@ -169,12 +170,27 @@
   color: rgba(255, 255, 255, 0.45);
 }
 
+.shell-window-submit {
+  border: 2px solid #fff;
+  border-right-color: #808080;
+  border-bottom-color: #808080;
+  border-radius: 0;
+  background: #c0c0c0;
+  color: #000;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.shell-window-submit:active {
+  border-color: #808080 #fff #fff #808080;
+}
+
 .shell-project-shell {
   padding-bottom: 0;
-  animation: shellProjectShellBoot 680ms steps(6, end) 80ms both;
+  animation: shellProjectShellBoot 360ms steps(6, end) 80ms both;
 }
 
 .shell-window-status {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -193,7 +209,7 @@
 }
 
 .shell-project-header {
-  padding: 14px 12px 0;
+  min-width: 0;
   position: relative;
   z-index: 1;
 }
@@ -221,20 +237,25 @@
   opacity: 0.82;
 }
 
-.shell-project-grid {
+.shell-project-document {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(220px, 0.9fr);
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  align-content: start;
+  align-items: start;
+  gap: 16px 12px;
   padding: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding: 12px;
   position: relative;
   z-index: 1;
 }
 
 .shell-project-copy {
-  overflow: auto;
-  padding-right: 2px;
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 
 .shell-project-copy p {
@@ -269,13 +290,18 @@
   border-right-color: #ffffff;
   border-bottom-color: #ffffff;
   background: #000;
-  padding: 12px;
+  padding: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 220px;
-  animation: shellProjectVisualBoot 760ms steps(6, end) 240ms both;
+  width: 100%;
+  height: 132px;
+  animation: shellProjectVisualBoot 380ms steps(6, end) 160ms both;
 }
+
+.shell-project-visual .project-visual-image { height: 100%; max-height: 120px; }
+.shell-project-visual .project-visual-fallback { min-height: 0; height: 100%; padding: 5px; gap: 4px; font-size: 10px; }
+.shell-project-visual .project-visual-fallback small { display: none; }
 
 .shell-project-visual::before {
   content: '';
@@ -295,14 +321,25 @@
   opacity: 0;
   mix-blend-mode: screen;
   pointer-events: none;
-  animation: shellProjectRasterNoise 1180ms steps(3, end) 300ms both;
+  animation: shellProjectRasterNoise 580ms steps(3, end) 200ms both;
 }
 
 .shell-project-typed {
+  position: relative;
   white-space: pre-wrap;
   word-break: break-word;
   min-height: 1.35em;
 }
+
+.shell-project-shell.has-booted,
+.shell-project-shell.has-booted .shell-project-visual,
+.shell-project-shell.has-booted .shell-project-visual::before {
+  animation: none;
+}
+
+/* Reserve the final line height once; typing never pushes the next section down. */
+.shell-project-text-size { color: transparent; text-shadow: none; user-select: none; }
+.shell-project-text-reveal { position: absolute; inset: 0; }
 
 .shell-project-typed.is-active {
   text-shadow: 1px 0 0 #ffffff;
@@ -405,21 +442,10 @@
   }
 }
 
-@media (max-width: 900px) {
-  .shell-project-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .shell-project-visual {
-    min-height: 180px;
-  }
-}
-
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .shell-window-display,
   .shell-window-inputbar,
-  .shell-project-header,
-  .shell-project-grid {
+  .shell-project-document {
     padding-left: 10px;
     padding-right: 10px;
   }
@@ -440,6 +466,9 @@
     font-size: 12px;
   }
   .shell-window-input { font-size: 16px; min-height: 44px; }
+  .shell-window-submit { min-height: 40px; }
+  .shell-project-copy .project-links a { min-height: 44px; }
+  .shell-window-status { gap: 8px; font-size: 10px; letter-spacing: 0; }
 }
 
 @media (max-width: 480px) {
@@ -454,22 +483,26 @@
 
   .shell-window-inputbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 5px;
     padding: 8px;
   }
+  .shell-window-prompt { grid-column: 1 / -1; }
 
   .shell-window-input {
-    min-height: 34px;
+    min-height: 44px;
     padding: 5px 7px;
   }
 
-  .shell-project-grid {
-    gap: 8px;
-    padding: 8px;
+  .shell-project-document {
+    grid-template-columns: minmax(0, 1fr) 88px;
+    gap: 14px 10px;
+    padding: 10px;
   }
-
-  .shell-project-visual {
-    min-height: 120px;
-  }
+  .shell-project-visual .project-visual-image { max-height: 76px; }
+  .shell-project-visual { height: 88px; }
+  .shell-project-title { font-size: 18px; }
+  .shell-project-copy { font-size: 13px; }
+  .shell-project-visual .project-visual-fallback { font-size: 8px; }
+  .shell-project-visual .project-visual-fallback span { font-size: 8px; }
 }

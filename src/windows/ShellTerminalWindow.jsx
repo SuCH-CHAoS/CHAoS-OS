@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import useTypedLines from '../shared/useTypedLines'
+import { isTouchDevice } from '../shared/desktopInput'
 import '../styles/shell-window.css'
 import {
   getProjectById,
@@ -15,13 +17,6 @@ import {
 
 const PROMPT = 'C:\\CHAOS\\SHELL>'
 
-function getInitialTypingState(lines) {
-  return {
-    visibleLines: lines.map(() => ''),
-    activeLineIndex: lines.length ? 0 : -1
-  }
-}
-
 function TypedLineList({
   lines,
   className,
@@ -29,98 +24,9 @@ function TypedLineList({
   onComplete,
   onProgress
 }) {
-  const [typingState, setTypingState] = useState(() => getInitialTypingState(lines))
-  const onCompleteRef = useRef(onComplete)
-
-  useEffect(() => {
-    onCompleteRef.current = onComplete
-  }, [onComplete])
-
-  useEffect(() => {
-    let timeoutId
-
-    if (!lines.length) {
-      return
-    }
-
-    let cancelled = false
-    let lineIndex = 0
-    let charIndex = 0
-    const nextVisibleLines = lines.map(() => '')
-
-    const schedule = (delay) => {
-      window.clearTimeout(timeoutId)
-      timeoutId = window.setTimeout(step, delay)
-    }
-
-    const step = () => {
-      if (cancelled) return
-
-      const line = lines[lineIndex] ?? ''
-
-      if (line.length === 0) {
-        if (lineIndex >= lines.length - 1) {
-          setTypingState({
-            visibleLines: [...nextVisibleLines],
-            activeLineIndex: -1
-          })
-          onProgress?.()
-          onCompleteRef.current?.()
-          return
-        }
-
-        lineIndex += 1
-        charIndex = 0
-        setTypingState({
-          visibleLines: [...nextVisibleLines],
-          activeLineIndex: lineIndex
-        })
-        onProgress?.()
-        schedule(40)
-        return
-      }
-
-      const nextCharIndex = Math.min(charIndex + 1, line.length)
-      nextVisibleLines[lineIndex] = line.slice(0, nextCharIndex)
-
-      setTypingState({
-        visibleLines: [...nextVisibleLines],
-        activeLineIndex: lineIndex
-      })
-
-      onProgress?.()
-
-      if (nextCharIndex < line.length) {
-        charIndex = nextCharIndex
-        schedule(line[nextCharIndex - 1] === ' ' ? 18 : 24)
-        return
-      }
-
-      if (lineIndex >= lines.length - 1) {
-        setTypingState({
-          visibleLines: [...nextVisibleLines],
-          activeLineIndex: -1
-        })
-        onCompleteRef.current?.()
-        return
-      }
-
-      lineIndex += 1
-      charIndex = 0
-      setTypingState({
-        visibleLines: [...nextVisibleLines],
-        activeLineIndex: lineIndex
-      })
-      schedule(120)
-    }
-
-    schedule(80)
-
-    return () => {
-      cancelled = true
-      window.clearTimeout(timeoutId)
-    }
-  }, [lines, onProgress])
+  const typingState = useTypedLines(lines, { onComplete })
+  // Measure after text has committed, not before React updates the scroll height.
+  useLayoutEffect(() => { onProgress?.() }, [typingState.visibleLines, onProgress])
 
   return (
     <div className={className}>
@@ -158,13 +64,16 @@ function ShellTerminalWindow({
   const inputRef = useRef(null)
   const glitchTimerRef = useRef(null)
   const commandRequestRef = useRef(null)
+  const followOutputRef = useRef(true)
 
   const replaceOutput = useCallback((lines) => {
+    followOutputRef.current = true
     setHistory(lines ?? [])
     setSurfaceVersion((prev) => prev + 1)
   }, [])
 
   const showCollection = useCallback((collectionKey) => {
+    followOutputRef.current = true
     setView(collectionKey)
     setSurfaceVersion((prev) => prev + 1)
   }, [])
@@ -175,7 +84,7 @@ function ShellTerminalWindow({
 
   useEffect(() => {
     if (active) {
-      inputRef.current?.focus()
+      if (!isTouchDevice()) inputRef.current?.focus({ preventScroll: true })
       return
     }
 
@@ -183,6 +92,7 @@ function ShellTerminalWindow({
   }, [active])
 
   const scrollOutputToBottom = useCallback(() => {
+    if (!followOutputRef.current) return
     outputRef.current?.scrollTo({
       top: outputRef.current.scrollHeight,
       behavior: 'auto'
@@ -194,10 +104,6 @@ function ShellTerminalWindow({
   useEffect(() => () => {
     clearTimeout(glitchTimerRef.current)
     commandRequestRef.current?.abort()
-  }, [])
-
-  const focusInput = useCallback(() => {
-    inputRef.current?.focus()
   }, [])
 
   const triggerGlitch = useCallback(() => {
@@ -393,11 +299,17 @@ function ShellTerminalWindow({
   return (
     <div
       className={`shell-terminal-shell ${glitching ? 'is-glitching' : ''}`}
-      onMouseDown={focusInput}
     >
       <div
         ref={outputRef}
         className="shell-window-display"
+        tabIndex={0}
+        role="region"
+        aria-label="Shell output"
+        onScroll={(event) => {
+          const output = event.currentTarget
+          followOutputRef.current = output.scrollHeight - output.clientHeight - output.scrollTop < 32
+        }}
       >
         {view === 'terminal' && (
           <div key={surfaceKey} className="shell-window-screen">
@@ -443,8 +355,12 @@ function ShellTerminalWindow({
           onChange={(event) => setCommand(event.target.value)}
           className="shell-window-input"
           autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          enterKeyHint="send"
           spellCheck="false"
         />
+        <button type="submit" className="shell-window-submit">Run</button>
       </form>
     </div>
   )

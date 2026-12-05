@@ -522,8 +522,8 @@
   .samurai-gif-art { max-height: min(26dvh, 180px); }
   .samurai-relic-dialogue { min-height: 0; font-size: 12px; }
   .samurai-relic-dialogue button { font-size: 11px; }
-  .wakeup-terminal-choice { grid-template-columns: 1fr; }
-  .wakeup-terminal-choice img { width: 100%; height: 150px; }
+  .wakeup-terminal-choice { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; align-items: start; }
+  .wakeup-terminal-choice img { width: 96px; height: 96px; object-fit: contain; }
   .pantheon-architect-window,
   .runner-vk-window,
   .runner-retinal-window,

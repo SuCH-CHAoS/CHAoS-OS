@@ -14,23 +14,23 @@ function FolderGrid({
   onOpenProject
 }) {
   if (isRootView) {
+    if (!categories.length) return <div className="applications-empty-state">No categories available yet.</div>
     return (
-      <div className="applications-folder-grid" role="list">
+      <div className="applications-folder-grid" role="group" aria-label="Categories">
         {categories.map((folder) => (
           <button
             key={folder.id}
             type="button"
             className={`applications-folder-tile ${selectedCategoryId === folder.id ? 'is-selected' : ''}`.trim()}
-            onClick={() => {
-              if (shouldOpenWithSingleClick()) {
+            onClick={(event) => {
+              if (event.detail === 0 || shouldOpenWithSingleClick()) {
                 onOpenCategory(folder)
                 return
               }
 
               onSelectCategory(folder.id)
             }}
-            onDoubleClick={() => onOpenCategory(folder)}
-            role="listitem"
+            onDoubleClick={() => { if (!shouldOpenWithSingleClick()) onOpenCategory(folder) }}
           >
             <FolderIcon size="large" src={folderIconSrc} />
             <span className="applications-folder-name">{folder.label}</span>
@@ -41,7 +41,7 @@ function FolderGrid({
     )
   }
 
-  if (!category) {
+  if (!category || !category.projects.length) {
     return (
       <div className="applications-empty-state">
         No folders available.
@@ -50,22 +50,21 @@ function FolderGrid({
   }
 
   return (
-    <div className="applications-folder-grid" role="list">
+    <div className="applications-folder-grid" role="group" aria-label={`${category.label} projects`}>
       {category.projects.map((project) => (
         <button
           key={project.id}
           type="button"
           className={`applications-folder-tile ${selectedProjectId === project.id ? 'is-selected' : ''}`.trim()}
-          onClick={() => {
-            if (shouldOpenWithSingleClick()) {
+          onClick={(event) => {
+            if (event.detail === 0 || shouldOpenWithSingleClick()) {
               onOpenProject(project, category)
               return
             }
 
             onSelectProject(project.id)
           }}
-          onDoubleClick={() => onOpenProject(project, category)}
-          role="listitem"
+          onDoubleClick={() => { if (!shouldOpenWithSingleClick()) onOpenProject(project, category) }}
         >
           <FolderIcon size="large" src={folderIconSrc} />
           <span className="applications-folder-name">{project.name}</span>

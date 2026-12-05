@@ -19,6 +19,8 @@ function ApplicationsPreviewCard({ preview }) {
             src={imagePath}
             alt={preview.title}
             className="applications-preview-image"
+            loading="lazy"
+            decoding="async"
             onError={() => setFailedImagePath(imagePath)}
           />
         ) : (

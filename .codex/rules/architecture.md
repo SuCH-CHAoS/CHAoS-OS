@@ -33,7 +33,8 @@ terminal framework, or notification layer to solve a local problem.
 
 - Applications retains category folders, then project folders, with a text-first
   connector tree, boxed +/- expanders, address/status chrome, and an Up action.
-  Keep the collapsible mobile tree and access to all project property tabs.
+  Keep the collapsible mobile tree and one unified project details view with
+  description, technologies, links, notes, and previews.
 - Folder tiles share one folder icon; project details can override their icon.
   Preserve large, frameless right-pane icons and square beveled controls.
   Accept content-driven public/R2 paths with existing fallbacks. Do not invent icons.

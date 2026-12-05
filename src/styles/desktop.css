@@ -277,22 +277,6 @@
   animation: billPeekOut 380ms ease-out forwards;
 }
 
-.bill-cipher-easter .bill-hat {
-  display: none;
-}
-
-.bill-cipher-easter .bill-eye {
-  display: none;
-}
-
-.bill-cipher-easter .bill-eye::after {
-  display: none;
-}
-
-.bill-cipher-easter .bill-bow {
-  display: none;
-}
-
 @keyframes billPeekIn {
   0% {
     transform: translate(-50%, 118%);
@@ -391,6 +375,11 @@
 .taskbar-tab.active {
   background: #000080;
   color: #ffffff;
+}
+
+.taskbar-tab:focus-visible, .taskbar-label:focus-visible, .tray-button:focus-visible {
+  outline: 1px dotted currentColor;
+  outline-offset: -3px;
 }
 
 /* RIGHT */

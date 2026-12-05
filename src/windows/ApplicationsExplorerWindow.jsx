@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import '../styles/applications-window.css'
 import FolderGrid from './applications/FolderGrid'
 import FolderTree from './applications/FolderTree'
+import { shouldOpenWithSingleClick } from '../shared/desktopInput'
 import {
   getApplicationsCategories,
   getApplicationsExplorerRoot,
@@ -47,6 +48,7 @@ function ApplicationsExplorerWindow({
     : 'Desktop view'
 
   const handleSelectDesktop = () => {
+    setTreeOpen(false)
     setActiveCategoryId('')
     setSelectedNodeKey('')
     setHotlineMsg?.(`Desktop root loaded. ${applicationsCategories.length} category folder(s) available.`)
@@ -57,6 +59,7 @@ function ApplicationsExplorerWindow({
     if (!category) return
 
     setActiveCategoryId(category.id)
+    setTreeOpen(false)
     setSelectedNodeKey(`project:${category.projects[0]?.id ?? ''}`)
 
     if (shouldSpeak) {
@@ -81,7 +84,7 @@ function ApplicationsExplorerWindow({
   }
 
   useEffect(() => {
-    setHotlineMsg?.('Applications Explorer ready. Double-click a folder to open it.')
+    setHotlineMsg?.(`Applications Explorer ready. ${shouldOpenWithSingleClick() ? 'Tap' : 'Double-click'} a folder to open it.`)
   }, [setHotlineMsg])
 
   const handleOpenProject = (project, category = activeCategory) => {

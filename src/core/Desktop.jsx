@@ -1,8 +1,7 @@
-﻿import { useCallback, useEffect, useState, useRef } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, useRef } from 'react'
 import '../styles/desktop.css'
 import Window, { WINDOW_CLOSE_REQUEST_EVENT, WINDOW_RESTORE_REQUEST_EVENT } from './Window'
 import FallbackImage from '../components/FallbackImage'
-import ExperienceLayer from '../experiences/ExperienceLayer'
 import { BillCipherWallpaper } from '../experiences/BillCipherTakeover'
 import DuckroDiscovery from '../experiences/duckro/DuckroDiscovery'
 import { KONAMI_SEQUENCE, isTouchDevice } from '../shared/desktopInput'
@@ -32,6 +31,8 @@ import volumeIcon from '../assets/tray/volume.png'
 import securityIcon from '../assets/tray/security.png'
 import diskIcon from '../assets/tray/disk.png'
 import websiteContent, { WEBSITE_CONTENT_UPDATED_EVENT } from '../data/websiteContent'
+
+const ExperienceLayer = lazy(() => import('../experiences/ExperienceLayer'))
 
 const desktopIconAssetMap = {
   applications: applicationsIcon,
@@ -840,7 +841,7 @@ function Desktop({
     if (window.type === 'shell-terminal') {
       return (
         <ShellTerminalWindow
-          active={activeWindow === window.id}
+          active={activeWindow === window.id && !window.minimized}
           onClose={() => requestWindowClose(window.id)}
           onOpenProjectWindow={openShellProjectWindow}
           onPrivateCommand={openAdminDashboard}
@@ -956,14 +957,18 @@ function Desktop({
         </Window>
       ))}
 
-      <ExperienceLayer
-        experience={experience}
-        onComplete={onExperienceComplete}
-        onSceneChange={onExperienceSceneChange}
-        onSystemIndicatorChange={onSystemIndicatorChange}
-        setHotlineMsg={speakAction}
-        setPhoneVisible={setPhoneVisible}
-      />
+      {experience && (
+        <Suspense fallback={null}>
+          <ExperienceLayer
+            experience={experience}
+            onComplete={onExperienceComplete}
+            onSceneChange={onExperienceSceneChange}
+            onSystemIndicatorChange={onSystemIndicatorChange}
+            setHotlineMsg={speakAction}
+            setPhoneVisible={setPhoneVisible}
+          />
+        </Suspense>
+      )}
 
       {adminDashboardOpen && adminWindowComponent ? (
         <div className={`admin-fullscreen-overlay is-${adminDashboardPhase}`}>
@@ -1013,9 +1018,6 @@ function Desktop({
             className="bill-cipher-sprite"
             draggable="false"
           />
-          <span className="bill-hat" />
-          <span className="bill-eye" />
-          <span className="bill-bow" />
         </button>
       )}
 

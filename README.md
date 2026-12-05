@@ -25,7 +25,7 @@ CHAoS OS is where I keep my applications, game projects, cybersecurity work, and
 | Area | What is there |
 | --- | --- |
 | Desktop | Draggable windows, minimize and restore, CRT opening/closing animations, a taskbar, system tray, and system status. |
-| Applications | A category-based folder explorer with project details, technology lists, and previews. |
+| Applications | A category-based folder explorer with description, technologies, links, notes, and previews together in one project view. On phones, folders become tap-friendly rows. |
 | Arcade | A cabinet-style browser for games and interactive projects, with an XR Lab and a working control deck. |
 | Shell | A command-driven terminal for cybersecurity and networking projects. Project details open as desktop windows. |
 | About Me / My Socials | Background information, the CV download, and contact links. |
@@ -147,7 +147,7 @@ The importer reads repository metadata, README sections, languages, and supporte
 
 To identify project artwork in the README, use `![CHAoS preview](docs/project-preview.webp)` with a file committed to that repository. GIF, animated WebP/APNG, PNG, JPEG, AVIF, and restricted animated SVG are supported. Without a marker, choose an image from the review list. Files are resolved at the imported commit, checked, and copied to R2 only when you apply that visual. Visitors load the saved asset, not GitHub. Uploading artwork does not publish the draft; unused uploads follow the same lifecycle as other Control Desk uploads.
 
-Shell project windows show the supplied artwork without cropping. Missing or failed artwork shows a plain terminal information panel, not a stock pixel animation. [Artwork and AI export guidelines](docs/project-previews.md) describe the supported SVG subset and README format.
+Shell project windows show the supplied artwork without cropping in a compact top-right panel. Details type automatically within one scrollable document. Missing or failed artwork shows a plain terminal information panel, not a stock pixel animation. [Artwork and AI export guidelines](docs/project-previews.md) describe the supported SVG subset and README format.
 
 Imports require the existing administrator session. Only public `github.com/owner/repository` URLs and image files inside that repository are supported; external README images, private repositories, HTML, and JavaScript are not imported. The optional `CHAOS_GITHUB_TOKEN` stays server-side and cannot make private repositories importable. Local Vite development uses its existing loopback bearer session; applied images are stored under `public/content-assets/`, and content still needs an explicit local save. The optional token can also be configured in local `.env.local`, never a frontend variable. No import polls GitHub in the background.
 

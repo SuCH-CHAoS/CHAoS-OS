@@ -312,20 +312,21 @@ function Window({
     return () => window.removeEventListener(WINDOW_RESTORE_REQUEST_EVENT, handleRestoreRequest)
   }, [windowId])
 
-  if (minimized) return null
-
   const phaseClassName = phase !== 'idle' ? `is-${phase}` : ''
 
   return (
     <div
       ref={ref}
+      hidden={minimized}
+      inert={minimized || phase !== 'idle'}
       className={`win98-window ${windowClassName ?? ''} ${active ? 'active' : ''} ${hasPlayedOpen ? 'has-played-open' : ''} ${phaseClassName}`.trim()}
       style={{
         left: `${renderPosition.left}px`,
         top: `${renderPosition.top}px`,
         '--window-animation-duration': `${animationDuration}ms`
       }}
-      onMouseDown={onFocus}
+      onPointerDown={onFocus}
+      onFocusCapture={onFocus}
       onAnimationEnd={(event) => {
         if (event.target !== event.currentTarget) return
         if (event.animationName === 'crtWindowPowerOn') setHasPlayedOpen(true)

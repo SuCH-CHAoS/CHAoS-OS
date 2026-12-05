@@ -55,8 +55,8 @@ TypeScript conversion as incidental cleanup.
 - For UI changes, check pointer and genuine touch input where available, narrow
   portrait, landscape, tablet, and desktop. Check keyboard focus, overflow,
   scroll access, reduced motion, and console errors.
-- Exercise drag/minimize/restore/close, property tabs, taskbar/tray, phone message
-  priority, and the affected encounter from trigger to exit/restore. Check that
+- Exercise drag/minimize/restore/close, unified project details, taskbar/tray,
+  phone message priority, and the affected encounter from trigger to exit/restore. Check that
   entry typing/motion does not restart and closed windows do not rebound.
 - Compare baseline styles/screenshots for styling cleanup. Unit tests and build
   success do not substitute for browser verification or physical-device testing.

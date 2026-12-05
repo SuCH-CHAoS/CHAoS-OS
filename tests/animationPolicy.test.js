@@ -60,4 +60,5 @@ test('Wakeup choices stay mounted for coordinated exit and ignore repeated decis
   assert.match(wakeup, /onClick=\{stayInside\} disabled=\{phase !== 'choice'\}/)
   assert.match(wakeup, /onClick=\{leaveSystem\} disabled=\{phase !== 'choice'\}/)
   assert.match(wakeup, /schedule\(requestExit, 850\)/)
+  assert.ok(wakeup.includes('.win98-window:not([hidden]):not(.experience-native-window)'), 'minimized windows do not delay visible deletion')
 })

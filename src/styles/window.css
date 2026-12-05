@@ -26,6 +26,10 @@
   z-index: 50;
 }
 
+/* Keep navigation, scroll and typing state mounted while off the desktop. */
+.win98-window[hidden] { display: none !important; }
+.win98-window[hidden] * { animation-play-state: paused !important; }
+
 /* Power-on is a one-time event, not a focus or restore effect. */
 .win98-window.has-played-open:not(.is-minimizing):not(.is-closing) {
   animation: none;
@@ -84,6 +88,9 @@ body.window-drag-active * {
 }
 
 .win98-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 11px;
   font-weight: bold;
   color: #ffffff;
@@ -96,6 +103,7 @@ body.window-drag-active * {
 ========================= */
 
 .win98-controls {
+  flex-shrink: 0;
   display: flex;
   gap: 2px;
 }
@@ -139,6 +147,8 @@ body.window-drag-active * {
   cursor: default;
 }
 
+.win98-btn:focus-visible { outline: 1px dotted #000; outline-offset: -3px; }
+
 /* =========================
    MINIMIZE BUTTON (PIXEL BAR)
 ========================= */
@@ -180,27 +190,22 @@ body.window-drag-active * {
 
 @keyframes crtWindowPowerOn {
   0% {
-    clip-path: inset(49% 48% 49% 48%);
     transform: scale(0.12, 0.03);
     filter: brightness(2.1) contrast(1.35);
   }
   20% {
-    clip-path: inset(48% 0 48% 0);
     transform: scale(1, 0.04);
     filter: brightness(2.5) contrast(1.5);
   }
   48% {
-    clip-path: inset(38% 0 38% 0);
     transform: scale(1, 0.24);
     filter: brightness(1.65) contrast(1.2);
   }
   76% {
-    clip-path: inset(12% 0 12% 0);
     transform: scale(1, 0.78);
     filter: brightness(1.2);
   }
   100% {
-    clip-path: inset(0 0 0 0);
     transform: scale(1);
     filter: none;
   }

@@ -304,7 +304,7 @@ function WakeupExperience({ options, onSceneChange, setHotlineMsg, setPhoneVisib
 
   const leaveSystem = () => {
     if (phase !== 'choice') return
-    const windows = [...document.querySelectorAll('.desktop .win98-window:not(.experience-native-window)')]
+    const windows = [...document.querySelectorAll('.desktop .win98-window:not([hidden]):not(.experience-native-window)')]
       .map((element, index) => ({ element, index, z: Number(getComputedStyle(element).zIndex) || 0 }))
       .sort((a, b) => b.z - a.z || b.index - a.index)
     const gap = Math.min(360, 1200 / Math.max(windows.length - 1, 1))
