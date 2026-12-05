@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, memo, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Window, { WINDOW_CLOSE_REQUEST_EVENT } from '../core/Window'
 import './experience.css'
@@ -942,4 +942,4 @@ function ExperienceLayer({ experience, onComplete, onSceneChange, onSystemIndica
   )
 }
 
-export default ExperienceLayer
+export default memo(ExperienceLayer)

@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import '../styles/shell-window.css'
 import ProjectVisual from '../components/ProjectVisual'
 import ProjectLinks from '../components/ProjectLinks'
 import useTypedLines from '../shared/useTypedLines'
 
-function ProjectTypedLine({
+const ProjectTypedLine = memo(function ProjectTypedLine({
   as = 'div',
   className = '',
   active,
@@ -28,7 +28,7 @@ function ProjectTypedLine({
   if (as === 'li') return <li className={typedClassName}>{content}</li>
 
   return <div className={typedClassName}>{content}</div>
-}
+})
 
 function ShellProjectWindow({ project, collectionKey }) {
   const collectionLabel =

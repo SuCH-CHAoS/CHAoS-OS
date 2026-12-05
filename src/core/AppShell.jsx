@@ -126,7 +126,7 @@ function AppShell() {
     else setDuckroActive(false)
   }, [])
 
-  const launchDuckro = async () => {
+  const launchDuckro = useCallback(async () => {
     const gate = duckroLaunchRef.current
     if (duckroActive) {
       window.dispatchEvent(new Event('chaos-duckro-open'))
@@ -151,7 +151,7 @@ function AppShell() {
       gate.loading = false
       publishHotlineMessage('pond.tmp could not open. No ducks harmed. Try again.')
     }
-  }
+  }, [activeExperience, activeMode, billTakeover, duckroActive, publishHotlineMessage])
 
   const handleBillTakeoverChange = useCallback((active) => {
     if (active) stopDuckro()

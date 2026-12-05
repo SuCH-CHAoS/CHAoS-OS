@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState, useRef } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useState, useRef } from 'react'
 import '../styles/desktop.css'
 import Window, { WINDOW_CLOSE_REQUEST_EVENT, WINDOW_RESTORE_REQUEST_EVENT } from './Window'
 import FallbackImage from '../components/FallbackImage'
@@ -1106,4 +1106,5 @@ function Desktop({
   )
 }
 
-export default Desktop
+// Phone messages update AppShell; content edits still invalidate Desktop's own subscription.
+export default memo(Desktop)

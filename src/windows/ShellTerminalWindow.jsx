@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import useTypedLines from '../shared/useTypedLines'
 import { isTouchDevice } from '../shared/desktopInput'
 import '../styles/shell-window.css'
@@ -17,7 +17,7 @@ import {
 
 const PROMPT = 'C:\\CHAOS\\SHELL>'
 
-function TypedLineList({
+const TypedLineList = memo(function TypedLineList({
   lines,
   className,
   lineClassName,
@@ -43,7 +43,7 @@ function TypedLineList({
       ))}
     </div>
   )
-}
+})
 
 function ShellTerminalWindow({
   active,
