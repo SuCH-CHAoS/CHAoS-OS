@@ -8,6 +8,7 @@ import websiteContent, { updateWebsiteContent } from '../data/websiteContent'
 import useWebsiteContentRevision from '../shared/useWebsiteContentRevision'
 import { getSitePreferences, sitePreferenceStyles } from '../shared/sitePreferences'
 import usePresentationPolicy from '../shared/usePresentationPolicy'
+import useDesktopViewport from '../shared/useDesktopViewport'
 import { loadRemoteWebsiteContent } from '../services/websiteContentRemote'
 
 const HOTLINE_ACTION_LOCK_MS = 4500
@@ -24,6 +25,7 @@ function AppShell() {
   useWebsiteContentRevision()
   const preferences = getSitePreferences(websiteContent)
   usePresentationPolicy()
+  useDesktopViewport()
   const [activeMode, setActiveMode] = useState(null)
   const [modeOptions, setModeOptions] = useState(null)
   const [booted, setBooted] = useState(false)

@@ -3,9 +3,8 @@ body.mode-arcade-active {
 }
 
 .arcade-shell {
-  min-height: 100vh;
-  min-height: 100dvh;
-  height: 100dvh;
+  height: 100vh;
+  height: var(--desktop-viewport-height, 100dvh);
   padding: 10px var(--arcade-hotline-safe-right) 10px 10px;
   background:
     radial-gradient(circle at 50% 20%, rgba(255, 255, 255, 0.06), transparent 46%),
@@ -756,7 +755,7 @@ body.mode-arcade-active {
   body.mode-arcade-active { --arcade-hotline-safe-right: 0px; }
   .arcade-shell { padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 8px max(8px, env(safe-area-inset-left, 0px)); }
   .arcade-cabinet {
-    height: calc(100dvh - var(--hotline-safe-block) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
+    height: calc(var(--desktop-viewport-height, 100dvh) - var(--hotline-safe-block) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
     grid-template-rows: auto minmax(0, 1fr) auto;
     overflow: hidden;
   }

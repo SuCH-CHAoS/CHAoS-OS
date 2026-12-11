@@ -3,9 +3,8 @@
 ========================= */
 
 .desktop {
-  min-height: 100vh;
-  min-height: 100dvh;
-  height: 100dvh;
+  height: 100vh;
+  height: calc(var(--desktop-viewport-height, 100dvh) + var(--desktop-viewport-top, 0px));
   width: 100%;
   background-color: var(--desktop-bottom, #063970);
   background-image: var(--desktop-wallpaper, none), linear-gradient(var(--desktop-top, #0b5fa5), var(--desktop-bottom, #063970));
@@ -31,7 +30,7 @@
   padding: 20px;
   padding-bottom: calc(var(--desktop-taskbar-height) + 28px);
   max-width: 520px;
-  max-height: calc(100dvh - var(--desktop-safe-bottom));
+  max-height: calc(var(--desktop-viewport-height, 100dvh) - var(--desktop-safe-bottom));
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -466,7 +465,8 @@
     --hotline-phone-width: 14px;
   }
   .taskbar {
-    bottom: var(--desktop-viewport-bottom, 0px);
+    /* Absolute within the measured desktop, not the fixed phone's viewport. */
+    bottom: 0;
     z-index: 240;
     height: var(--desktop-safe-bottom);
     padding: 3px max(4px, env(safe-area-inset-right, 0px)) calc(3px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
@@ -561,7 +561,7 @@
     padding: max(12px, env(safe-area-inset-top, 0px)) 12px 12px;
     gap: 12px;
     max-width: none;
-    max-height: calc(100dvh - var(--desktop-safe-bottom) - var(--hotline-safe-block));
+    max-height: calc(var(--desktop-viewport-height, 100dvh) - var(--desktop-safe-bottom) - var(--hotline-safe-block));
   }
   .bill-cipher-easter { width: 34px; height: 44px; }
 }

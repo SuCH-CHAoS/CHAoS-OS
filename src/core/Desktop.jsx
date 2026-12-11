@@ -5,7 +5,7 @@ import FallbackImage from '../components/FallbackImage'
 import { BillCipherWallpaper } from '../experiences/BillCipherTakeover'
 import DuckroDiscovery from '../experiences/duckro/DuckroDiscovery'
 import { KONAMI_SEQUENCE, isTouchDevice } from '../shared/desktopInput'
-import useDesktopViewport, { useCompactDesktop } from '../shared/useDesktopViewport'
+import { useCompactDesktop } from '../shared/useDesktopViewport'
 
 
 // WINDOWS
@@ -328,7 +328,6 @@ function Desktop({
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const [desktopRevealed, setDesktopRevealed] = useState(false)
   const compact = useCompactDesktop()
-  useDesktopViewport()
   const [billState, setBillState] = useState('hidden')
   const [billAnchor, setBillAnchor] = useState({ left: 0, bottom: DEFAULT_TASKBAR_HEIGHT })
   const [adminWindowComponent, setAdminWindowComponent] = useState(null)
@@ -539,7 +538,7 @@ function Desktop({
     const rect = label.getBoundingClientRect()
     setBillAnchor({
       left: Math.round(rect.left + rect.width / 2),
-      bottom: Math.max(Math.round(window.innerHeight - rect.top - 2), DEFAULT_TASKBAR_HEIGHT)
+      bottom: Math.max(Math.round(document.documentElement.clientHeight - rect.top - 2), DEFAULT_TASKBAR_HEIGHT)
     })
   }, [])
 
@@ -608,10 +607,14 @@ function Desktop({
     const handleViewportChange = () => syncBillAnchor()
 
     handleViewportChange()
+    const desktop = taskbarLabelRef.current?.closest('.desktop')
+    const observer = new ResizeObserver(handleViewportChange)
+    if (desktop) observer.observe(desktop)
     window.addEventListener('resize', handleViewportChange)
     window.addEventListener('orientationchange', handleViewportChange)
 
     return () => {
+      observer.disconnect()
       window.removeEventListener('resize', handleViewportChange)
       window.removeEventListener('orientationchange', handleViewportChange)
     }
