@@ -13,6 +13,10 @@ test('content/media scope never includes source code, platform routing, secrets,
 })
 
 test('media paths reject traversal, Windows special names, alternate streams, control bytes and absolute paths', () => {
+  for (const name of ['CODEX Rules', 'public/CODEX Rules.txt', 'src/assets/codex rules.png', 'public/CODEX Rules/file.gif']) {
+    assert.equal(isContentPath(name), false, name)
+    assert.throws(() => safeRelativePath(name), /Unsafe/)
+  }
   for (const name of ['../file.png', '/file.png', 'public/../file.png', 'public\\file.png', 'public/CV.pdf:secret', 'public/CON.png', 'public/file. ', 'public//file.png', 'public/\nfile.png', 'public/.git/file.png']) assert.throws(() => safeRelativePath(name), /Unsafe/)
   assert.equal(safeRelativePath('public/cv/My CV.pdf'), 'public/cv/My CV.pdf')
 })
@@ -45,6 +49,9 @@ test('build inventory hashes all current media and excludes uploaded shadow copi
   await writeFile(path.join(root, 'public/content-assets/about/a.gif'), 'uploaded-image')
   await writeFile(path.join(root, 'public/wallpaper.webp'), 'wallpaper')
   await writeFile(path.join(root, 'public/_routes.json'), '{}')
+  await writeFile(path.join(root, 'public/CODEX Rules.txt'), 'private fixture')
+  await mkdir(path.join(root, 'src/assets/CODEX Rules'))
+  await writeFile(path.join(root, 'src/assets/CODEX Rules/reference.png'), 'private fixture')
   const media = await readLocalMedia(root)
   assert.equal(Object.keys(media).length, 3)
   assert.equal(await safeLocalPath(root, 'public/new.png'), path.join(await realpath(root), 'public/new.png'))

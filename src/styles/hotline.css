@@ -1,7 +1,7 @@
 /* =========================
    HOTLINE DEVICE (RETRO OS)
    FLOATING + CLASSIC BUBBLE
-   + CRT-STYLE GLOW
+   + SNAPPY RECEIVER MOTION
 ========================= */
 
 .hotline-container {
@@ -35,12 +35,14 @@
   max-width: 280px;
   margin-bottom: 20px;
 
-  box-shadow:
-    2px 2px 0 #808080,
-    0 0 6px rgba(255, 255, 180, 0.4); /* subtle phosphor glow */
+  box-shadow: 3px 3px 0 #404040;
   overflow-wrap: anywhere;
-  pointer-events: none;
+  pointer-events: auto;
+  transform-origin: right bottom;
+  animation: hotlineMessageIn 240ms var(--motion-settle, ease-out) both;
 }
+
+.hotline-bubble.is-leaving { animation: hotlineMessageOut 160ms ease-in forwards; pointer-events: none; }
 
 /* =========================
    PHONE IMAGE
@@ -61,6 +63,13 @@
   outline-offset: 3px;
 }
 
+.hotline-phone-motion {
+  --phone-ring-step: 1px;
+  --phone-ring-angle: 1deg;
+  display: block;
+  transform-origin: 50% 85%;
+}
+
 .hotline-phone {
   display: block;
   width: 70px;
@@ -69,20 +78,12 @@
   image-rendering: pixelated;
   pointer-events: none;
 
-  /* IDLE LEVITATION + SOFT CRT GLOW */
-  animation:
-    levitate 4s ease-in-out infinite,
-    crtGlow 5s ease-in-out infinite;
+  transform-origin: 50% 85%;
+  animation: levitate 3.6s ease-in-out infinite;
 }
 
-/* RINGING (STRONGER GLOW + SHAKE) */
-.hotline-phone.ringing {
-  animation:
-    levitate 4s ease-in-out infinite,
-    crtGlow 5s ease-in-out infinite,
-    ringShake 0.15s 8 alternate,
-    crtGlowActive 0.8s ease-in-out 1;
-}
+.hotline-phone-button { transition: translate var(--motion-press, 100ms) ease-out; }
+.hotline-phone-button:active { translate: 1px 2px; }
 
 /* =========================
    ANIMATIONS
@@ -91,21 +92,8 @@
 /* Gentle float */
 @keyframes levitate {
   0%   { transform: translateY(0px); }
-  50%  { transform: translateY(-8px); }
+  50%  { transform: translateY(-4px); }
   100% { transform: translateY(0px); }
-}
-
-/* CRT phosphor glow (idle) */
-@keyframes crtGlow {
-  0% {
-    filter: drop-shadow(0 0 2px rgba(255, 120, 120, 0.25));
-  }
-  50% {
-    filter: drop-shadow(0 0 5px rgba(255, 120, 120, 0.45));
-  }
-  100% {
-    filter: drop-shadow(0 0 2px rgba(255, 120, 120, 0.25));
-  }
 }
 
 /* =========================
@@ -130,25 +118,7 @@ body.mode-arcade-active .hotline-bubble {
 body.admin-dashboard-active .hotline-container {
   display: none;
 }
-
-/* Stronger alert glow (ringing) */
-@keyframes crtGlowActive {
-  0% {
-    filter: drop-shadow(0 0 4px rgba(255, 80, 80, 0.6));
-  }
-  50% {
-    filter: drop-shadow(0 0 8px rgba(255, 80, 80, 0.9));
-  }
-  100% {
-    filter: drop-shadow(0 0 4px rgba(255, 80, 80, 0.6));
-  }
-}
-
-/* Ring shake */
-@keyframes ringShake {
-  from { translate: -2px 0; }
-  to   { translate: 2px 0; }
-}
+body.admin-dashboard-active .hotline-container * { animation-play-state: paused; }
 
 /* =========================
    RESPONSIVE PHONE
@@ -164,6 +134,7 @@ body.admin-dashboard-active .hotline-container {
     gap: 8px;
   }
   .hotline-phone-button { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+  .hotline-phone-motion { --phone-ring-step: 0.65px; --phone-ring-angle: 0.5deg; }
   .hotline-phone, body.mode-arcade-active .hotline-phone { width: var(--hotline-phone-width); }
   .hotline-bubble, body.mode-arcade-active .hotline-bubble {
     min-width: 0;
@@ -184,4 +155,36 @@ body.admin-dashboard-active .hotline-container {
 }
 @media (max-width: 1024px) and (max-height: 500px) {
   .hotline-bubble, body.mode-arcade-active .hotline-bubble { max-width: min(300px, calc(100vw - 80px)); }
+}
+
+.hotline-bubble:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+.hotline-message { display: block; }
+@keyframes hotlineMessageIn {
+  0% { opacity: 0; scale: 0.92 0.72; translate: 6px 3px; }
+  65% { opacity: 1; scale: 1.015 1.03; translate: -1px -1px; }
+  100% { opacity: 1; scale: 1; translate: 0 0; }
+}
+@keyframes hotlineMessageOut {
+  0% { opacity: 1; scale: 1; translate: 0 0; }
+  100% { opacity: 0; scale: 0.92 0.2; translate: 4px 3px; }
+}
+
+@media (max-width: 1024px) {
+  .hotline-container.is-desktop-hotline {
+    bottom: calc(var(--desktop-viewport-bottom, 0px) + var(--desktop-safe-bottom) + 6px);
+    left: max(8px, env(safe-area-inset-left, 0px));
+    gap: 6px;
+    align-items: center;
+  }
+  .is-desktop-hotline .hotline-bubble {
+    width: auto;
+    max-width: min(340px, calc(100vw - 74px));
+    max-height: calc(var(--hotline-safe-block) - 8px);
+    margin: 0;
+    transform: none;
+    padding: 6px 8px;
+    text-align: left;
+    font-size: 11px;
+    overflow: auto;
+  }
 }

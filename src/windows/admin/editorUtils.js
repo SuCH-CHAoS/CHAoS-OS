@@ -1,3 +1,5 @@
+import { normalizeTerminalEggContent } from '../../shared/terminalEggContent.js'
+
 export const PUBLIC_ASSET_HINT = 'Use a public path, e.g. /images/website/file.png. Leave blank to use the built-in fallback.'
 
 export function cloneJsonValue(value) {
@@ -13,7 +15,13 @@ export function formatJson(value) {
 }
 
 export function deepJsonEqual(left, right) {
+  if (left === right) return true
   return JSON.stringify(left) === JSON.stringify(right)
+}
+
+export function getDirtyContentRoots(draft, saved) {
+  return [...new Set([...Object.keys(draft), ...Object.keys(saved)])]
+    .filter(key => !deepJsonEqual(draft[key], saved[key]))
 }
 
 export function getValueAtPath(source, path) {
@@ -33,7 +41,7 @@ export function applyRawDrafts(content, rawDrafts, sections) {
     }
     nextContent = setValueAtPath(nextContent, section.path, parsed)
   }
-  return nextContent
+  return normalizeTerminalEggContent(nextContent)
 }
 
 function copyPathContainer(value) {

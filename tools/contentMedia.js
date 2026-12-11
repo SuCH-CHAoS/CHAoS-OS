@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { lstat, readdir, readFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
-import { isSafeContentRelativePath } from '../src/shared/websiteContentContract.js'
+import { isPrivateReferencePath, isSafeContentRelativePath } from '../src/shared/websiteContentContract.js'
 
 export const CONTENT_FILE = 'src/data/websiteContent.json'
 export const MEDIA_MANIFEST = 'content-media-manifest.json'
@@ -92,7 +92,7 @@ export async function readLocalMedia(root) {
     try { entries = await readdir(directory, { withFileTypes: true }) }
     catch (error) { if (error.code === 'ENOENT') return; throw error }
     for (const entry of entries) {
-      if (entry.name === '+' || entry.name.startsWith('.')) continue
+      if (entry.name === '+' || entry.name.startsWith('.') || isPrivateReferencePath(entry.name)) continue
       const name = `${relative}/${entry.name}`
       if (entry.isSymbolicLink()) throw new Error('A media directory contains a symlink; resolve it before syncing.')
       if (entry.isDirectory()) await walk(name)

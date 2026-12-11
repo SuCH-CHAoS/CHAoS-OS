@@ -9,8 +9,13 @@ export const ASSET_CONTENT_TYPES = Object.freeze([
   'image/apng', 'image/avif', 'image/gif', 'image/jpeg', 'image/png', 'image/svg+xml', 'image/webp', 'image/x-icon'
 ])
 
+export function isPrivateReferencePath(value) {
+  return /(^|[\\/])CODEX Rules(?:\.|[\\/]|$)/i.test(value)
+}
+
 export function isSafeContentRelativePath(value) {
   if (typeof value !== 'string' || !value || value.length > 900 || /[\\:]/.test(value)) return false
+  if (isPrivateReferencePath(value)) return false
   if (Array.from(value).some(character => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)) return false
   return value.split('/').every(part => part && !['.', '..', '+', '.git'].includes(part.toLowerCase())
     && !/[. ]$|[<>"|?*]/.test(part) && !/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i.test(part))

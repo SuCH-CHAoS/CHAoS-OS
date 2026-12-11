@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import RepositoryImport from './RepositoryImport'
+import PreferencesEditor from './PreferencesEditor'
+import ContentFieldsEditor from './ContentFieldsEditor'
 import ProjectVisual from '../../components/ProjectVisual'
 import { PROJECT_VISUAL_ACCEPT } from '../../shared/projectVisual'
 import {
@@ -124,6 +126,26 @@ function DesktopEditor({
                   value={desktop.modeLabel}
                   onChange={(value) => updateDesktopField('modeLabel', value)}
                 />
+              </div>
+            </fieldset>
+
+            <fieldset className="admin-groupbox">
+              <legend>System Status Rows</legend>
+              <div className="admin-form-stack">
+                {(desktop.systemStatusRows ?? []).map((row, index) => {
+                  const updateRow = (key, value) => updateDesktopField('systemStatusRows', desktop.systemStatusRows.map((item, i) => i === index ? { ...item, [key]: value } : item))
+                  return <div key={index} className="admin-list-item">
+                    <div className="admin-field-grid">
+                      <TextInput label="Status label" value={row.label} onChange={value => updateRow('label', value)} />
+                      <SelectInput label="Status source" value={row.kind ?? 'text'} options={[{value:'text',label:'Custom text'},{value:'cpu',label:'Simulated CPU'},{value:'mem',label:'Simulated memory'}]} onChange={value => updateRow('kind', value)} />
+                      {['cpu', 'mem'].includes(row.kind)
+                        ? <TextInput label="Value suffix" value={row.suffix ?? ''} onChange={value => updateRow('suffix', value)} />
+                        : <TextInput label="Status value" value={row.value ?? ''} onChange={value => updateRow('value', value)} />}
+                    </div>
+                    <button className="admin-mini-button" type="button" onClick={() => updateDesktopField('systemStatusRows', desktop.systemStatusRows.filter((_, i) => i !== index))}>Remove row</button>
+                  </div>
+                })}
+                <button className="admin-mini-button" type="button" onClick={() => updateDesktopField('systemStatusRows', [...(desktop.systemStatusRows ?? []), {label:'Status',value:''}])}>Add status row</button>
               </div>
             </fieldset>
 
@@ -507,6 +529,7 @@ function ApplicationsProjectsEditor({
 
   const deleteProject = () => {
     if (!selectedProject || selectedProjectIndex < 0) return
+    if (!window.confirm(`Delete ${selectedProject.name} from this category? Save All to publish the removal.`)) return
 
     const remainingProjects = selectedCategory.projects.filter((_, index) => index !== selectedProjectIndex)
     onChange(removeArrayItemAtPath(content, [
@@ -784,6 +807,7 @@ function ShellCollectionEditor({
 
   const deleteProject = () => {
     if (!selectedProject || selectedProjectIndex < 0) return
+    if (!window.confirm(`Delete ${selectedProject.title}? Save All to publish the removal.`)) return
 
     const remainingProjects = projects.filter((_, index) => index !== selectedProjectIndex)
     onChange(removeArrayItemAtPath(content, ['shell', collectionKey], selectedProjectIndex))
@@ -983,6 +1007,7 @@ function ArcadeProjectsEditor({
 
   const deleteProject = () => {
     if (!selectedProject || selectedProjectIndex < 0) return
+    if (!window.confirm(`Delete ${selectedProject.title}? Save All to publish the removal.`)) return
 
     const remainingZoneProjects = zoneProjects.filter((project) => project.id !== selectedProject.id)
     onChange(removeArrayItemAtPath(content, ['arcade', 'projects'], selectedProjectIndex))
@@ -1173,6 +1198,12 @@ function StructuredSectionEditor({
   onChange,
   onStatusChange
 }) {
+  if (sectionId === 'preferences') return <PreferencesEditor content={content} onChange={onChange} />
+  const contentPaths = {
+    'shell-root': ['shell'], 'arcade-root': ['arcade'],
+    'shell-eggs': ['shell', 'terminalEasterEggs'], 'shell-aliases': ['shell', 'easterEggAliases']
+  }
+  if (contentPaths[sectionId]) return <ContentFieldsEditor content={content} path={contentPaths[sectionId]} onChange={onChange} />
   if (sectionId === 'desktop') {
     return <DesktopEditor content={content} onChange={onChange} />
   }

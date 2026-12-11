@@ -23,6 +23,9 @@ dist-ssr
 .chaos-backups/
 scripts/private/
 /Content Sync.cmd
+# Private reference, with or without a filename extension, at any depth.
+[Cc][Oo][Dd][Ee][Xx] [Rr][Uu][Ll][Ee][Ss]
+[Cc][Oo][Dd][Ee][Xx] [Rr][Uu][Ll][Ee][Ss].*
 
 # Editor directories and files
 .vscode/*

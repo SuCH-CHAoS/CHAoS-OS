@@ -65,12 +65,9 @@
   box-sizing: border-box;
   display: flex;
   overflow: auto;
-  padding: 8px;
-  background: #c0c0c0;
-  border-top: 2px solid #ffffff;
-  border-left: 2px solid #ffffff;
-  border-right: 2px solid #808080;
-  border-bottom: 2px solid #808080;
+  padding: 0;
+  background: #000;
+  overscroll-behavior: contain;
   position: relative;
   z-index: 1;
   isolation: isolate;
@@ -87,9 +84,6 @@
   min-width: 0;
   padding: 12px 12px 10px;
   background: #000;
-  border: 2px solid #404040;
-  border-right-color: #ffffff;
-  border-bottom-color: #ffffff;
 }
 
 .shell-window-lines {
@@ -128,26 +122,21 @@
   gap: 10px;
   width: 100%;
   box-sizing: border-box;
-  padding: 12px;
-  border-top: 2px solid #808080;
-  background: #c0c0c0;
-  box-shadow:
-    inset 1px 1px 0 #ffffff,
-    inset -1px -1px 0 #808080;
+  padding: 10px 12px;
+  flex-shrink: 0;
+  border-top: 1px solid #404040;
+  background: #000;
   position: relative;
   z-index: 1;
   transition: box-shadow 90ms steps(2, end), border-color 90ms steps(2, end);
 }
 
 .shell-window-inputbar:focus-within {
-  box-shadow:
-    inset 1px 1px 0 #ffffff,
-    inset -1px -1px 0 #808080,
-    0 -1px 0 #ffffff;
+  border-top-color: #808080;
 }
 
 .shell-window-prompt {
-  color: #404040;
+  color: #fff;
   white-space: nowrap;
   font-weight: 700;
 }
@@ -155,9 +144,7 @@
 .shell-window-input {
   flex: 1;
   min-width: 0;
-  border: 2px solid #404040;
-  border-right-color: #ffffff;
-  border-bottom-color: #ffffff;
+  border: 0;
   outline: none;
   background: #000;
   color: #fff;
@@ -168,20 +155,6 @@
 
 .shell-window-input::placeholder {
   color: rgba(255, 255, 255, 0.45);
-}
-
-.shell-window-submit {
-  border: 2px solid #fff;
-  border-right-color: #808080;
-  border-bottom-color: #808080;
-  border-radius: 0;
-  background: #c0c0c0;
-  color: #000;
-  padding: 6px 10px;
-  cursor: pointer;
-}
-.shell-window-submit:active {
-  border-color: #808080 #fff #fff #808080;
 }
 
 .shell-project-shell {
@@ -466,7 +439,6 @@
     font-size: 12px;
   }
   .shell-window-input { font-size: 16px; min-height: 44px; }
-  .shell-window-submit { min-height: 40px; }
   .shell-project-copy .project-links a { min-height: 44px; }
   .shell-window-status { gap: 8px; font-size: 10px; letter-spacing: 0; }
 }
@@ -483,9 +455,9 @@
 
   .shell-window-inputbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 5px;
-    padding: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 6px 10px;
   }
   .shell-window-prompt { grid-column: 1 / -1; }
 

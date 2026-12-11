@@ -1,13 +1,5 @@
 import websiteContent from '../data/websiteContent'
-
-const AVAILABLE_EASTER_EGG_KEYS = new Set([
-  'eggs',
-  'glitch',
-  'wakeup',
-  'samurai',
-  'pantheon',
-  'runner'
-])
+import { updateShellCommandHints } from '../shared/shellCommands'
 
 export function getShellProjects() {
   return websiteContent.shell.projects
@@ -18,36 +10,19 @@ export function getNetworkingProjects() {
 }
 
 export function getTerminalEasterEggs() {
-  const eggs = websiteContent.shell.terminalEasterEggs ?? {}
-  const terminalEggs = Object.fromEntries(
-    Object.entries(eggs).filter(([key]) => AVAILABLE_EASTER_EGG_KEYS.has(key))
-  )
-
-  if (terminalEggs.eggs?.lines) {
-    terminalEggs.eggs = {
-      ...terminalEggs.eggs,
-      lines: terminalEggs.eggs.lines.filter((line) => {
-        const commandHint = line.trim().match(/^([a-z]+)\s+-/i)?.[1]?.toLowerCase()
-        return !commandHint || AVAILABLE_EASTER_EGG_KEYS.has(commandHint)
-      })
-    }
-  }
-
-  return terminalEggs
+  return websiteContent.shell.terminalEasterEggs ?? {}
 }
 
 export function getEasterEggAliases() {
-  return Object.fromEntries(
-    Object.entries(websiteContent.shell.easterEggAliases ?? {}).filter(([, key]) => AVAILABLE_EASTER_EGG_KEYS.has(key))
-  )
+  return websiteContent.shell.easterEggAliases ?? {}
 }
 
 export function getInitialTerminalLines() {
-  return websiteContent.shell.initialTerminalLines
+  return updateShellCommandHints(websiteContent.shell.initialTerminalLines)
 }
 
 export function getTerminalHelpLines() {
-  return websiteContent.shell.helpLines
+  return updateShellCommandHints(websiteContent.shell.helpLines)
 }
 
 export function getTerminalStatusLines() {

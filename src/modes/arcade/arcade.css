@@ -205,7 +205,7 @@ body.mode-arcade-active {
   box-shadow:
     0 0 0 1px #8a5f00,
     inset 1px 0 0 #fff3b1;
-  animation: none;
+  animation: arcadeCoinTurn 2.4s ease-in-out infinite;
 }
 
 .fx-block {
@@ -217,7 +217,7 @@ body.mode-arcade-active {
     linear-gradient(90deg, transparent 2px, rgba(86, 36, 12, 0.7) 2px, rgba(86, 36, 12, 0.7) 3px, transparent 3px),
     linear-gradient(180deg, #ce8f4d, #9b622f);
   border: 1px solid #5f2e16;
-  animation: none;
+  animation: arcadeBlockBounce 3.2s ease-in-out infinite;
 }
 
 .fx-runner {
@@ -227,7 +227,7 @@ body.mode-arcade-active {
   height: 6px;
   background: #84f0ff;
   box-shadow: 0 0 0 1px #0f4b58;
-  animation: none;
+  animation: arcadeRunnerPass 6s linear infinite;
 }
 
 .fx-flag {
@@ -246,16 +246,22 @@ body.mode-arcade-active {
   width: 6px;
   height: 5px;
   background: #ff6b6b;
-  animation: none;
+  transform-origin: left center;
+  animation: arcadeFlagWave 1.4s ease-in-out infinite;
 }
 
 .arcade-grid-animate {
-  animation: none;
+  animation: interfaceReveal var(--motion-panel) ease-out;
 }
 
 .zone-transition {
-  animation: none;
+  animation: interfaceReveal var(--motion-panel) ease-out;
 }
+
+@keyframes arcadeCoinTurn { 0%, 60%, 100% { transform: scaleX(1); } 80% { transform: scaleX(0.2); } }
+@keyframes arcadeBlockBounce { 0%, 75%, 100% { transform: translateY(0); } 85% { transform: translateY(-2px); } }
+@keyframes arcadeRunnerPass { from { transform: translateX(0); } to { transform: translateX(220px); } }
+@keyframes arcadeFlagWave { 0%, 100% { transform: skewY(-6deg); } 50% { transform: skewY(6deg); } }
 
 .project-list-panel,
 .project-detail-panel {

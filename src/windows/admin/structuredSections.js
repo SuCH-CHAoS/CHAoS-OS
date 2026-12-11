@@ -1,4 +1,5 @@
 const STRUCTURED_SECTION_IDS = new Set([
+  'preferences', 'shell-root', 'arcade-root', 'shell-eggs', 'shell-aliases',
   'desktop',
   'about',
   'socials',
@@ -14,12 +15,25 @@ export function supportsStructuredSection(sectionId) {
 }
 
 export function hasStructuredSectionShape(sectionId, content) {
+  const object = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
   const objects = value => Array.isArray(value) && value.every(item => item && typeof item === 'object' && !Array.isArray(item))
   const strings = value => Array.isArray(value) && value.every(item => typeof item === 'string')
   const categories = content.applications?.categories
   switch (sectionId) {
+    case 'preferences':
+      return object(content.desktop)
+    case 'shell-root':
+      return object(content.shell)
+    case 'shell-eggs':
+      return object(content.shell?.terminalEasterEggs)
+    case 'shell-aliases':
+      return object(content.shell?.easterEggAliases)
+    case 'arcade-root':
+      return object(content.arcade)
     case 'desktop':
-      return objects(content.desktop?.icons) && ['idleLines', 'securityTrayLines', 'billProbeMessages', 'chaosRevealLines'].every(key => strings(content.desktop[key]))
+      return objects(content.desktop?.icons)
+        && (content.desktop.systemStatusRows == null || objects(content.desktop.systemStatusRows))
+        && ['idleLines', 'securityTrayLines', 'billProbeMessages', 'chaosRevealLines'].every(key => strings(content.desktop[key]))
     case 'about':
       return strings(content.about?.whatIDo) && strings(content.about?.focusAreas) && objects(content.about?.currentState)
     case 'socials':

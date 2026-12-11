@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 
-test('website motion has no OS-driven disablement, saved preference or FX toggle', () => {
+test('visible motion stays enabled regardless of stored settings or OS preference', () => {
   const inspect = (directory) => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       const url = new URL(entry.name + (entry.isDirectory() ? '/' : ''), directory)
@@ -10,13 +10,53 @@ test('website motion has no OS-driven disablement, saved preference or FX toggle
       else if (/\.(css|jsx?)$/.test(entry.name)) {
         assert.doesNotMatch(
           readFileSync(url, 'utf8'),
-          /prefers-reduced-motion|data-motion|chaos-motion|MotionToggle|motion-toggle|motionPreference|useReducedMotion|isReducedMotion/,
+          /chaos-motion|MotionToggle|motion-toggle|motionPreference|prefers-reduced-motion|reduce-motion/,
           url.pathname
         )
       }
     }
   }
   inspect(new URL('../src/', import.meta.url))
+  const policy = readFileSync(new URL('../src/shared/usePresentationPolicy.js', import.meta.url), 'utf8')
+  assert.match(policy, /document.hidden/)
+  assert.match(policy, /removeEventListener\('visibilitychange', updateVisibility\)/)
+  const css = readFileSync(new URL('../src/styles/global.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(css, /animation(?:-duration|-iteration-count)?: [^;]+!important/)
+  assert.match(css, /html.page-hidden/)
+})
+
+test('boot completes automatically without a skip control or configurable speed', () => {
+  const source = readFileSync(new URL('../src/core/BootScreen.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(source, /<button|bootSpeed|preferencesRef/)
+  assert.match(source, /BIOS_HEADER.map/)
+  assert.match(source, /finishedRef.current = true/)
+  assert.match(source, /window.clearTimeout\(timer\)/)
+  const css = readFileSync(new URL('../src/core/BiosBoot.css', import.meta.url), 'utf8')
+  assert.match(css, /biosHandoff[^;]+steps\(1, end\)/)
+  assert.match(css, /biosLineIn[^;]+steps\(1, end\)/)
+  assert.match(css, /transition: width 240ms steps\(4, end\)/)
+  assert.doesNotMatch(css, /ease-in|ease-out|cubic-bezier|translate:/)
+})
+
+test('phone motion keeps the image stable and releases finite rings and message exits', () => {
+  const source = readFileSync(new URL('../src/core/HotlineDevice.jsx', import.meta.url), 'utf8')
+  const image = source.match(/<img[\s\S]*?\/>/)?.[0]
+  assert.ok(image)
+  assert.doesNotMatch(image, /key=|ringing/)
+  assert.match(source, /previous\?\.cancel\(\)/)
+  assert.match(source, /return \(\) => ringRef.current\?\.cancel\(\)/)
+  assert.match(source, /window.clearTimeout\(timer\)/)
+  assert.match(source, /message && message !== displayedMessage/)
+})
+
+test('dashboard has one save toolbar and no controls that disable visible motion', () => {
+  const dashboard = readFileSync(new URL('../src/windows/AdminDashboardWindow.jsx', import.meta.url), 'utf8')
+  const home = dashboard.split('function AdminHomePanel(')[1].split('function AdminLoginPanel(')[0]
+  assert.doesNotMatch(home, /onSave|onReload|onDownloadBackup|admin-home-steps/)
+  assert.match(dashboard, /admin-save-strip/)
+  const preferences = readFileSync(new URL('../src/windows/admin/PreferencesEditor.jsx', import.meta.url), 'utf8')
+  assert.doesNotMatch(preferences, /bootSpeed|phoneHover|preferences.motion/)
+  assert.match(preferences, /phoneChatter/)
 })
 
 test('Shell project frames inherit shared window motion without overriding its origin', () => {

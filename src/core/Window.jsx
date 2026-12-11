@@ -48,6 +48,8 @@ function Window({
   children,
   active,
   minimized,
+  backgrounded = false,
+  allowMaximize = false,
   windowId,
   defaultPosition,
   windowClassName,
@@ -63,6 +65,7 @@ function Window({
   const [renderPosition, setRenderPosition] = useState(initialPosition)
   const [phase, setPhase] = useState('idle')
   const [hasPlayedOpen, setHasPlayedOpen] = useState(false)
+  const [maximized, setMaximized] = useState(false)
   const ref = useRef(null)
   const positionRef = useRef(initialPosition)
   const dragRef = useRef(null)
@@ -103,7 +106,7 @@ function Window({
   }, [animationDuration, hasPlayedOpen, minimized])
 
   useLayoutEffect(() => {
-    if (!ref.current || minimized) return
+    if (!ref.current || minimized || maximized) return
     if (window.matchMedia(`(max-width: ${DESKTOP_DRAG_BREAKPOINT}px)`).matches) return
 
     const nextPosition = clampPosition(
@@ -113,10 +116,10 @@ function Window({
 
     positionRef.current = nextPosition
     applyPosition(ref.current, nextPosition)
-  }, [defaultPosition, minimized])
+  }, [defaultPosition, maximized, minimized])
 
   useEffect(() => {
-    if (!ref.current || minimized) return
+    if (!ref.current || minimized || maximized) return
 
     const windowElement = ref.current
     const titleBar = windowElement.querySelector('.win98-titlebar')
@@ -237,10 +240,10 @@ function Window({
       titleBar.removeEventListener('pointerdown', startDrag)
       finishDrag(false)
     }
-  }, [minimized])
+  }, [maximized, minimized])
 
   useEffect(() => {
-    if (minimized) return
+    if (minimized || maximized) return
 
     const handleResize = () => {
       if (!ref.current) return
@@ -254,7 +257,7 @@ function Window({
 
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
-  }, [minimized])
+  }, [maximized, minimized])
 
   const runWindowAction = useCallback((nextPhase, action, preservePhase = false) => {
     if (phase !== 'idle') return
@@ -318,8 +321,10 @@ function Window({
     <div
       ref={ref}
       hidden={minimized}
-      inert={minimized || phase !== 'idle'}
-      className={`win98-window ${windowClassName ?? ''} ${active ? 'active' : ''} ${hasPlayedOpen ? 'has-played-open' : ''} ${phaseClassName}`.trim()}
+      inert={minimized || backgrounded || phase !== 'idle'}
+      role="region"
+      aria-label={title}
+      className={`win98-window ${windowClassName ?? ''} ${active ? 'active' : ''} ${backgrounded ? 'is-backgrounded' : ''} ${maximized ? 'is-maximized' : ''} ${hasPlayedOpen ? 'has-played-open' : ''} ${phaseClassName}`.trim()}
       style={{
         left: `${renderPosition.left}px`,
         top: `${renderPosition.top}px`,
@@ -337,7 +342,9 @@ function Window({
       }}
     >
       {/* TITLE BAR */}
-      <div className="win98-titlebar">
+      <div className="win98-titlebar" onDoubleClick={(event) => {
+        if (allowMaximize && phase === 'idle' && !event.target.closest('.win98-controls') && !window.matchMedia(`(max-width: ${DESKTOP_DRAG_BREAKPOINT}px)`).matches) setMaximized((value) => !value)
+      }}>
         <div className="win98-title">{title}</div>
 
         <div className="win98-controls">
@@ -352,6 +359,16 @@ function Window({
             aria-label={`Minimize ${title}`}
             disabled={phase !== 'idle'}
           />
+
+          {allowMaximize && <button
+            type="button"
+            className={`win98-btn maximize ${maximized ? 'is-restoring' : ''}`}
+            onPointerDown={stopControlPointer}
+            onClick={() => setMaximized((value) => !value)}
+            title={maximized ? 'Restore size' : 'Maximize'}
+            aria-label={`${maximized ? 'Restore size of' : 'Maximize'} ${title}`}
+            disabled={phase !== 'idle'}
+          />}
 
           <button
             type="button"

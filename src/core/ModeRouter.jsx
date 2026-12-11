@@ -34,6 +34,7 @@ function ModeRouter({ activeModeId, modeOptions, onExit, setHotlineMsg, setIdleH
   return (
     <div
       key={modeId}
+      className="mode-surface"
       style={{
         position: 'fixed',
         inset: 0,

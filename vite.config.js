@@ -6,6 +6,7 @@ import process from 'node:process'
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { contentMediaManifest, safeLocalPath } from './tools/contentMedia.js'
+import { PRIVATE_REFERENCE_GLOBS, privateReferenceGuard } from './tools/privateReference.js'
 import { ADMIN_ASSET_API_PATH, ADMIN_CONTENT_API_PATH, ADMIN_SESSION_API_PATH, MAX_ASSET_FILE_SIZE, hasWebsiteContentShape } from './src/shared/websiteContentContract.js'
 import { ADMIN_REPOSITORY_API_PATH } from './src/shared/repositoryImport.js'
 import { importRepository, RepositoryImportError } from './cloudflare/repository.js'
@@ -235,12 +236,14 @@ export default defineConfig(({ mode }) => {
         deny: [
           // Retain Vite's default protections when adding private project paths.
           '.env', '.env.*', '*.{crt,pem}', '**/.git/**',
+          ...PRIVATE_REFERENCE_GLOBS,
           '**/.chaos-backups/**', '**/scripts/private/**', '**/Content Sync.cmd',
           '**/+', '**/+/**'
         ]
       }
     },
     plugins: [
+      privateReferenceGuard(),
       react(),
       contentMediaManifest(),
       chaosAdminContentApi(env.CHAOS_ADMIN_PASSPHRASE, env.CHAOS_GITHUB_TOKEN)

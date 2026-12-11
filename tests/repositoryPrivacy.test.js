@@ -5,8 +5,9 @@ import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { createServer } from 'vite'
+import { build, createServer } from 'vite'
 import websiteConfig from '../vite.config.js'
+import { privateReferenceGuard } from '../tools/privateReference.js'
 
 test('Git excludes manual backups, credentials and private sync tools without hiding website assets', async t => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'chaos-ignore-test-'))
@@ -17,7 +18,8 @@ test('Git excludes manual backups, credentials and private sync tools without hi
     '.chaos-backups/content-sync/website.json.gz',
     '.chaos-backups/website-content/backup-001.json',
     'scripts/private/website-sync.mjs', 'Content Sync.cmd', '.env.local', '.dev.vars',
-    '+', '+/reference.png'
+    '+', '+/reference.png', 'CODEX Rules', 'CODEX Rules.md',
+    'notes/codex rules.txt', 'public/CODEX Rules/notes.txt'
   ]
   const ignored = execFileSync('git', ['check-ignore', '--no-index', '-z', '--stdin'], {
     cwd: root, encoding: 'utf8', windowsHide: true, input: privatePaths.join('\0') + '\0'
@@ -41,7 +43,7 @@ test('Vite refuses private files through direct and filesystem URLs while servin
     await server?.close()
     await rm(root, { recursive: true, force: true })
   })
-  const privatePaths = ['.chaos-backups/content-sync/copy.json', 'scripts/private/tool.mjs', 'Content Sync.cmd', '.env.fixture', '.git/config', 'test.pem']
+  const privatePaths = ['.chaos-backups/content-sync/copy.json', 'scripts/private/tool.mjs', 'Content Sync.cmd', '.env.fixture', '.git/config', 'test.pem', 'CODEX Rules', 'notes/codex rules.txt', 'public/CODEX Rules.md']
   for (const name of [...privatePaths, 'public/visible.txt']) {
     await mkdir(path.dirname(path.join(root, name)), { recursive: true })
     await writeFile(path.join(root, name), name === 'public/visible.txt' ? 'public fixture' : 'private fixture bytes')
@@ -64,4 +66,38 @@ test('Vite refuses private files through direct and filesystem URLs while servin
   const publicFile = await fetch(origin + '/visible.txt')
   assert.equal(publicFile.status, 200)
   assert.equal(await publicFile.text(), 'public fixture')
+  const privatePublicFile = await fetch(origin + '/CODEX%20Rules.md')
+  assert.equal(privatePublicFile.status, 403)
+  assert.ok(!(await privatePublicFile.text()).includes('private fixture bytes'))
+})
+
+test('build stops before copying a private reference out of public without touching the original', async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'chaos-private-build-test-')))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(path.join(root, 'public'))
+  await writeFile(path.join(root, 'index.html'), '<p>public fixture</p>')
+  const privatePath = path.join(root, 'public', 'CODEX Rules.txt')
+  await writeFile(privatePath, 'private fixture bytes')
+  await assert.rejects(build({ root, configFile: false, logLevel: 'silent', plugins: [privateReferenceGuard()] }), /Private local reference/)
+  assert.equal(await readFile(privatePath, 'utf8'), 'private fixture bytes')
+  await assert.rejects(readFile(path.join(root, 'dist', 'CODEX Rules.txt')), { code: 'ENOENT' })
+})
+
+test('private references cannot be bundled through raw imports', async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'chaos-private-import-test-')))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(path.join(root, 'index.html'), '<script type="module" src="/main.js"></script>')
+  await writeFile(path.join(root, 'main.js'), 'import value from "./CODEX Rules.txt?raw"; document.body.textContent = value')
+  await writeFile(path.join(root, 'CODEX Rules.txt'), 'private fixture bytes')
+  await assert.rejects(build({ root, configFile: false, logLevel: 'silent', plugins: [privateReferenceGuard()] }), /Private local references cannot be bundled/)
+  assert.equal(await readFile(path.join(root, 'CODEX Rules.txt'), 'utf8'), 'private fixture bytes')
+})
+
+test('CSS asset imports cannot bypass private reference protection', async t => {
+  const root = await realpath(await mkdtemp(path.join(os.tmpdir(), 'chaos-private-css-test-')))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(path.join(root, 'index.html'), '<link rel="stylesheet" href="/main.css"><p>fixture</p>')
+  await writeFile(path.join(root, 'main.css'), 'body { background: url("./CODEX Rules.png") }')
+  await writeFile(path.join(root, 'CODEX Rules.png'), 'private fixture bytes')
+  await assert.rejects(build({ root, configFile: false, logLevel: 'silent', plugins: [privateReferenceGuard()] }), /Private local references cannot be bundled/)
 })

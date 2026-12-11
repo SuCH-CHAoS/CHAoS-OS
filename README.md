@@ -31,10 +31,21 @@ CHAoS OS is where I keep my applications, game projects, cybersecurity work, and
 | About Me / My Socials | Background information, the CV download, and contact links. |
 | Control Desk | The owner's full-screen content editor, with category/project management, media uploads, and manual JSON backups. |
 
+In Shell, type `CYBERSECURITY` or `NETWORKING`, then press Enter. Choose a project by number; `BACK` returns to the prompt and `HELP` lists the commands. There is no Run button.
+
+On phones, one desktop app is shown at a time. The small window-stack button beside CHAoS OS opens the full list of windows, including minimized ones, and a **Show desktop** action. Switching apps keeps their place and typed output. The command area follows the visible screen when a mobile keyboard opens.
+
+The phone has one message bubble, without a log button or history panel. Its receiver rattles on calls and clicks, while the idle hover keeps running independently. Messages snap into place and fold away without stacking. Desktop windows also have a maximize/restore control; double-clicking their title bar does the same. Both desktop and mobile boot keep the BIOS hardware text and ASCII header. Memory checks, device detection, and desktop services advance over roughly eight seconds before the desktop opens automatically; there is no entry button.
+
 The phone reacts to what you do. Its messages have priorities so idle chatter does not interrupt an action. It stays available on smaller screens, while windows, navigation, and controls rearrange around the same retro design.
 
-Animations stay enabled across all layouts, independent of Windows or browser
-reduced-motion preferences. There is no motion toggle or saved FX setting.
+Boot uses stepped progress, discrete terminal-line updates, and a hard screen handoff rather than sliding text or a smooth fade. Startup timing and automatic entry stay the same.
+
+Visible animations are always enabled, including when the browser requests reduced
+motion. There is no FX toggle or dashboard motion setting. CRT window transitions,
+phone movement, menu reveals, and Arcade activity keep their own timing. CSS animations
+pause only when out of view, such as in background tabs or minimized windows; uploaded
+GIFs retain their embedded animation. Old saved motion/hover/quick-boot settings are ignored.
 
 ### A Few Things to Discover
 
@@ -139,6 +150,10 @@ The public site starts from the bundled JSON and attempts to load valid publishe
 
 Control Desk offers structured editing for the main sections, category/project management, and raw JSON for advanced edits. Hosted uploads go to R2 and are served through `/content-assets/`. A file can be at most **12 MB**, and the server checks supported file types. Bundled fallback media lives under `public/`.
 
+Use **Find a section** on desktop or the **Section** picker on mobile to navigate. The bottom save strip keeps **Save All**, **Download Backup**, **Reload Content**, and **Reset Section** within reach. Changed sections are marked; resetting a section or deleting a project asks for confirmation. Shell and Arcade text groups now have field editors as well as Raw JSON.
+
+**Display & Startup** controls the desktop gradient or wallpaper, title-bar colors, retro font, system-status visibility, boot text, and idle phone messages. These optional values live in `desktop.preferences`; existing content and old backups keep the original defaults. They take effect only after **Save All**, with boot changes visible on the next visit. Animation and startup timing are not configurable. Save, reload, and backup actions stay in the bottom toolbar instead of being repeated on Home. Loading the editor does not migrate or publish anything. Encounter themes keep their own artwork and behavior; code-driven interactions still require source changes.
+
 ### Importing Projects From GitHub
 
 In Applications, Shell, Networking, or Arcade, add or select a project and paste its **public repository root URL** into **Import From GitHub**. Choose **Import**, review the available fields and artwork, then **Apply Selected To Draft**. **Save All** is still the only action that publishes the project content to D1. Importing never changes its ID, category, or zone.
@@ -164,6 +179,10 @@ Builds emit `content-media-manifest.json` with hashes and download locations for
 The private Windows sync launcher and its implementation are intentionally ignored by Git. It runs only when opened, requires an explicit source and confirmation, and creates compressed JSON-plus-media backups before replacements. A GitHub update commits only content/media paths, leaving unrelated code edits alone, and waits for the Pages media inventory rather than assuming a successful push means the live files have updated. New helper code must be deployed once before full live synchronization is available. No administrator password or session cookie is saved in the tool, backups, or repository.
 
 Manual backups under `.chaos-backups/` are local-only and excluded from Git. Vite also blocks web requests for that folder, private sync scripts, and the launcher. Keep backups outside `public/` and `src/assets/`; those directories contain website files intended for publication. Backups are not encrypted by these protections.
+
+`CODEX Rules` is a private local reference, not a repository document. The name and its extension variants are ignored by Git, blocked by local serving and media sync, and refused as build imports. A copy placed in `public/` stops the build before publication; keep the original outside that directory.
+
+Terminal protocol lists use the same supported entries in Shell and Control Desk. Retired entries in an older saved copy are omitted when loading the editor, including Raw JSON and backups. Reading never writes to D1; saving an intentional edit persists the cleaned draft.
 
 ## Project Structure
 

@@ -3,6 +3,10 @@
 }
 
 :root {
+  --motion-press: 100ms;
+  --motion-panel: 200ms;
+  --motion-screen: 300ms;
+  --motion-settle: cubic-bezier(0.16, 1, 0.3, 1);
   --desktop-taskbar-height: 36px;
   --desktop-safe-bottom: calc(var(--desktop-taskbar-height) + env(safe-area-inset-bottom, 0px));
   --hotline-safe-inline: 118px;
@@ -38,6 +42,27 @@ textarea {
 
 img {
   max-width: 100%;
+}
+
+/* Mount-only motion: no keys tied to focus, drag coordinates, or draft values. */
+.desktop, .mode-surface { animation: screenReveal var(--motion-screen) ease-out; }
+@keyframes screenReveal { from { opacity: 0; } to { opacity: 1; } }
+@keyframes interfaceReveal {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+:where(.win98-btn, .taskbar-tab, .taskbar-label, .taskbar-switcher, .tray-button,
+  .admin-toolbar-button, .admin-mini-button, .admin-mode-button, .admin-section-row,
+  .zone-btn, .deck-btn, .arcade-exit-btn) {
+  transition: translate var(--motion-press) ease-out, background-color var(--motion-press) linear;
+}
+:where(.admin-toolbar-button, .admin-mini-button, .admin-mode-button, .zone-btn, .arcade-exit-btn):active:not(:disabled) {
+  translate: 1px 1px;
+}
+
+/* Visible motion is always on. Only unseen work pauses when the browser tab is hidden. */
+html.page-hidden *, html.page-hidden *::before, html.page-hidden *::after {
+  animation-play-state: paused !important;
 }
 
 @media (max-width: 1024px) {

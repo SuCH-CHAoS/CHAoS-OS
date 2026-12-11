@@ -7,8 +7,12 @@
   min-height: 100dvh;
   height: 100dvh;
   width: 100%;
-  background: linear-gradient(#0b5fa5, #063970);
-  font-family: Tahoma, Arial, sans-serif;
+  background-color: var(--desktop-bottom, #063970);
+  background-image: var(--desktop-wallpaper, none), linear-gradient(var(--desktop-top, #0b5fa5), var(--desktop-bottom, #063970));
+  background-size: var(--desktop-wallpaper-fit, cover), cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  font-family: var(--desktop-font, Tahoma, Arial, sans-serif);
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -205,12 +209,18 @@
 
 .taskbar-label,
 .taskbar-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   appearance: none;
   border-radius: 0;
   font: inherit;
   line-height: 1;
   text-align: left;
 }
+.taskbar-tab img { width: 16px; height: 16px; object-fit: contain; flex-shrink: 0; image-rendering: pixelated; }
+.taskbar-tab span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.taskbar-switcher, .taskbar-desktop-button { display: none; }
 
 .taskbar-label:active {
   border: 2px solid #808080;
@@ -445,7 +455,19 @@
 
 /* Only window tabs scroll; the label and system tray remain in place. */
 @media (max-width: 1024px) {
+  .app-shell:has(> .desktop) {
+    --desktop-taskbar-height: 38px;
+    --desktop-safe-bottom: calc(var(--desktop-taskbar-height) + env(safe-area-inset-bottom, 0px));
+    --hotline-safe-block: 88px;
+    --hotline-phone-width: 24px;
+  }
+  .desktop-keyboard-open .app-shell:has(> .desktop) {
+    --hotline-safe-block: 52px;
+    --hotline-phone-width: 14px;
+  }
   .taskbar {
+    bottom: var(--desktop-viewport-bottom, 0px);
+    z-index: 240;
     height: var(--desktop-safe-bottom);
     padding: 3px max(4px, env(safe-area-inset-right, 0px)) calc(3px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px));
     gap: 3px;
@@ -453,9 +475,9 @@
   }
   .taskbar-left { height: 100%; gap: 3px; }
   .taskbar-label-wrap { flex: 0 0 auto; height: 100%; }
-  .taskbar-label { min-width: 54px; height: 34px; padding: 0 4px; white-space: nowrap; font-size: 10px; }
+  .taskbar-label { min-width: 54px; height: 30px; padding: 0 4px; white-space: nowrap; font-size: 10px; }
   .taskbar-mode, .taskbar-mode-divider, .taskbar-clock, .taskbar-clock-divider { display: none; }
-  .taskbar-label-divider, .taskbar-tray-divider { height: 26px; margin: 0 2px; }
+  .taskbar-label-divider, .taskbar-tray-divider { height: 24px; margin: 0 2px; }
   .taskbar-tabs {
     height: 100%;
     gap: 3px;
@@ -467,7 +489,42 @@
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
-  .taskbar-tab { flex: 1 0 74px; min-width: 74px; max-width: 180px; height: 34px; padding: 0 5px; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+  .taskbar-tab { flex: 1 0 64px; min-width: 64px; max-width: 180px; height: 30px; padding: 0 5px; gap: 4px; overflow: hidden; text-overflow: ellipsis; font-size: 11px; }
+  .taskbar-switcher {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    height: 30px;
+    padding: 0;
+    border: 2px solid;
+    border-color: #fff #808080 #808080 #fff;
+    border-radius: 0;
+    background: #c0c0c0;
+    color: #000;
+  }
+  .taskbar-switcher > span { width: 13px; height: 11px; border: 1px solid #000; border-top: 3px solid #000080; box-shadow: -3px -3px 0 #c0c0c0, -4px -4px 0 #404040; }
+  .taskbar-switcher[aria-expanded="true"] { border-color: #808080 #fff #fff #808080; }
+  .taskbar-switcher:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+  .is-switching .taskbar-tabs {
+    animation: interfaceReveal var(--motion-panel) var(--motion-settle);
+    position: fixed;
+    left: max(4px, env(safe-area-inset-left, 0px));
+    right: max(4px, env(safe-area-inset-right, 0px));
+    bottom: calc(var(--desktop-viewport-bottom, 0px) + var(--desktop-safe-bottom) + var(--hotline-safe-block) + 4px);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    max-height: min(320px, calc(var(--desktop-viewport-height, 100dvh) - var(--desktop-safe-bottom) - var(--hotline-safe-block) - 16px));
+    overflow: auto;
+    padding: 4px;
+    border: 2px solid;
+    border-color: #fff #404040 #404040 #fff;
+    background: #c0c0c0;
+    box-shadow: 2px 2px 0 #404040;
+  }
+  .is-switching .taskbar-tab, .is-switching .taskbar-desktop-button { flex: 0 0 auto; max-width: none; min-height: 40px; white-space: normal; }
+  .is-switching .taskbar-desktop-button { display: block; padding: 8px; color: #000; background: #e4e4e4; border: 1px solid #808080; border-radius: 0; text-align: left; }
   .taskbar-right { gap: 2px; margin-left: 0; }
   .system-tray {
     flex: 0 0 auto;
@@ -509,7 +566,8 @@
   .bill-cipher-easter { width: 34px; height: 44px; }
 }
 @media (max-width: 480px) {
-  .desktop-icons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; }
+  .desktop-icons { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 8px; padding-top: max(20px, env(safe-area-inset-top, 0px)); }
+  .desktop-icon { width: 100%; max-width: 100px; min-height: 78px; }
 }
 
 @media (min-width: 1600px) {

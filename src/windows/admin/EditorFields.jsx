@@ -52,6 +52,7 @@ export function TextInput({
   return (
     <Field label={label} hint={hint}>
       <input
+        aria-label={label}
         type={type}
         className="admin-field-input"
         value={value ?? ''}
@@ -113,6 +114,7 @@ export function AssetInput({
     >
       <div className="admin-asset-field">
         <input
+          aria-label={label}
           className="admin-field-input"
           value={value ?? ''}
           onChange={(event) => onChange(event.target.value)}
@@ -151,6 +153,7 @@ export function TextAreaInput({
   return (
     <Field label={label}>
       <textarea
+        aria-label={label}
         className="admin-field-textarea"
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value)}
@@ -170,6 +173,7 @@ export function SelectInput({
   return (
     <Field label={label}>
       <select
+        aria-label={label}
         className="admin-field-select"
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value)}

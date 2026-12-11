@@ -197,7 +197,7 @@
 .desktop.is-pantheon-reset .system-panel,
 .desktop.is-pantheon-reset .taskbar,
 .desktop.is-pantheon-reset .win98-window.has-played-open:not(.is-closing, .is-minimizing, .is-closed) { animation: pantheonWorldRestart 1780ms steps(6, end) both; }
-.desktop.is-pantheon-aware .taskbar-label-wrap::after { content: "LEVEL ?"; position: absolute; left: calc(100% + 7px); top: 50%; padding: 2px 4px; border: 1px solid #42a8a1; background: #08282c; color: #b8fffa; font: 700 8px/1 Consolas, "Courier New", monospace; letter-spacing: 0.04em; transform: translateY(-50%); white-space: nowrap; }
+.desktop.is-pantheon-aware .taskbar-label-wrap::after { content: "LEVEL ?"; position: absolute; left: calc(100% + 7px); top: 50%; padding: 2px 4px; border: 1px solid #42a8a1; background: #08282c; color: #b8fffa; font: 700 8px/1 Consolas, "Courier New", monospace; letter-spacing: 0.04em; transform: translateY(-50%); white-space: nowrap; pointer-events: none; }
 
 .desktop.is-runner { background: radial-gradient(ellipse at 14% 82%, rgba(19, 181, 255, 0.28), transparent 38%), radial-gradient(ellipse at 86% 18%, rgba(247, 43, 148, 0.24), transparent 32%), linear-gradient(168deg, #030711 0%, #071426 52%, #15091d 100%); }
 .desktop.is-runner::before { background: linear-gradient(180deg, transparent 0 69%, rgba(108, 225, 255, 0.12) 73%, transparent 79%), repeating-linear-gradient(101deg, transparent 0 44px, rgba(118, 217, 255, 0.1) 45px 46px, transparent 47px 88px), repeating-linear-gradient(0deg, transparent 0 78px, rgba(255, 58, 160, 0.06) 79px 80px); opacity: 0.48; }
@@ -467,9 +467,10 @@
 
 @media (max-width: 1024px) {
   .experience-workspace {
-    --experience-workspace-height: calc(100dvh - var(--desktop-safe-bottom) - var(--hotline-safe-block) - env(safe-area-inset-top, 0px) - 16px);
-    position: absolute;
-    inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) calc(var(--desktop-safe-bottom) + var(--hotline-safe-block)) env(safe-area-inset-left, 0px);
+    --experience-workspace-height: calc(var(--desktop-viewport-height, 100dvh) - var(--desktop-safe-bottom) - var(--hotline-safe-block) - env(safe-area-inset-top, 0px) - 16px);
+    position: fixed;
+    z-index: 150;
+    inset: calc(var(--desktop-viewport-top, 0px) + env(safe-area-inset-top, 0px)) env(safe-area-inset-right, 0px) calc(var(--desktop-viewport-bottom, 0px) + var(--desktop-safe-bottom) + var(--hotline-safe-block)) env(safe-area-inset-left, 0px);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -482,6 +483,8 @@
     pointer-events: none;
   }
   .desktop:has(.mobile-system-signal) .experience-workspace { padding-top: 30px; }
+  .desktop.is-pantheon-aware .taskbar-label-wrap::after { top: -10px; left: 2px; transform: none; }
+  .experience-workspace.is-backgrounded-workspace { visibility: hidden; }
   .experience-workspace .win98-window.experience-native-window {
     z-index: 150;
     position: relative !important;
@@ -498,6 +501,8 @@
   .experience-workspace .win98-window.experience-delete-log,
   .experience-workspace .win98-window.experience-delete-log.active { z-index: 2; }
   .experience-taskbar-tab:not(.is-minimized) { display: inline-flex; }
+  .experience-workspace .experience-readout-window:not(.active) .win98-content { max-height: 140px; }
+  .experience-workspace .experience-readout-window:not(.active) .win98-titlebar { cursor: pointer; }
   .experience-native-window .win98-titlebar { touch-action: pan-y; }
   .experience-terminal-window-content { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior-y: auto; }
   .experience-terminal-panel { min-width: 0; overflow-wrap: anywhere; }
@@ -506,6 +511,13 @@
   .experience-workspace.is-glitch .experience-glitch-scan,
   .experience-workspace.is-glitch .experience-glitch-freeze { grid-column: 1 / -1; }
   .experience-workspace:has(> .experience-bsod) { inset: 0; display: block; padding: 0; overflow: visible; }
+}
+
+@media (max-width: 1024px) {
+  /* Let the desktop deletion stay visible above its readout. */
+  .desktop.is-wakeup-leaving .experience-workspace { justify-content: flex-end; }
+  .desktop.is-wakeup-leaving .experience-wakeup-choice { display: none; }
+  .desktop.is-wakeup-leaving .experience-delete-log { max-height: min(160px, calc(var(--experience-workspace-height) * 0.45)) !important; }
 }
 
 @media (max-width: 768px) {
@@ -541,7 +553,6 @@
   .pantheon-recursion-frame.frame-two { top: 23%; left: 15%; }
   .pantheon-recursion-frame.frame-three { top: 28%; left: 19%; }
   .pantheon-reality-status { top: 9px; min-width: 190px; font-size: 7px; }
-  .desktop.is-pantheon-aware .taskbar-label-wrap::after { top: -10px; left: 2px; transform: none; }
   .runner-vk-terminal { min-height: 0; }
   .runner-vk-copy { align-content: start; }
   .runner-face-view { min-height: min(26dvh, 180px); }

@@ -1,41 +1,43 @@
 .bios {
   height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: max(20px, env(safe-area-inset-top, 0px)) clamp(12px, 3vw, 40px) max(16px, env(safe-area-inset-bottom, 0px));
   background: #000;
   color: #cfcfcf;
-  font-family: 'BIOS', monospace;
+  font-family: 'BIOS', 'Courier New', monospace;
   font-size: clamp(12px, 1.2vw, 16px);
   line-height: 1.25;
-  padding: 16px 20px;
-  position: relative;
   overflow: hidden;
 }
-
-.bios-text {
-  white-space: pre-wrap;
-  word-break: break-word;
-  position: relative;
-  z-index: 1;
+.bios.is-leaving { animation: biosHandoff var(--boot-handoff-duration) steps(1, end) forwards; }
+@keyframes biosHandoff { 0%, 65% { opacity: 1; } 100% { opacity: 0; } }
+.bios-log-line { animation: biosLineIn 80ms steps(1, end) both; }
+.bios-cursor { animation: biosCursor 800ms steps(2, end) infinite; }
+@keyframes biosLineIn { from { visibility: hidden; } to { visibility: visible; } }
+@keyframes biosCursor { 50% { opacity: 0; } }
+.bios-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid #808080; padding-bottom: 14px; }
+.bios-header strong { font-size: clamp(24px, 3vw, 36px); letter-spacing: 0.06em; }
+.bios-header span { font-size: 11px; letter-spacing: 0.08em; }
+.bios-text { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bios-row { display: grid; grid-template-columns: minmax(0, 1fr) 22ch; max-width: 100ch; gap: 8px; margin-block: 12px; }
+.bios-oem { white-space: pre; }
+.bios-footer { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid #404040; }
+.bios-progress-label { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.bios-progress { height: 18px; padding: 3px; border: 1px solid #808080; }
+.bios-progress > span { display: block; height: 100%; background: repeating-linear-gradient(90deg, #cfcfcf 0 8px, #000 8px 11px); transition: width 240ms steps(4, end); }
+@media (max-width: 600px) {
+  .bios { gap: 14px; font-size: 12px; }
+  .bios-header { display: grid; gap: 6px; }
+  .bios-header span { font-size: 10px; }
+  .bios-row { font-size: 10px; line-height: 1.4; }
+  .bios-footer { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 }
-
-/* Tablet */
-@media (max-width: 1024px) {
-  .bios {
-    padding: 14px 16px;
-  }
-}
-
-/* Mobile */
-@media (max-width: 768px) {
-  .bios {
-    padding: 10px 12px;
-    font-size: 13px;
-  }
-}
-
-/* Small Phones */
-@media (max-width: 480px) {
-  .bios {
-    font-size: 12px;
-    padding: 8px 10px;
-  }
+@media (max-height: 500px) {
+  .bios { gap: 8px; padding-block: 8px; }
+  .bios-header { display: flex; padding-bottom: 6px; }
+  .bios-header strong { font-size: 20px; }
+  .bios-footer { gap: 5px; padding-top: 6px; }
 }

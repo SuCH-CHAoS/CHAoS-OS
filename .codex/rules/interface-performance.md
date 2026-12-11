@@ -9,10 +9,13 @@
   styling. Use established CSS variables and component styles before new tokens.
 - Each encounter keeps its own interaction, assets, timing, and visual feedback.
   Do not turn distinct experiences into one generic dialog with different skins.
-- Preserve active motion, including CRT window power-on/off, stepped frame cuts,
-  press feedback, phone hover, and encounter effects. Do not globally replace
-  them with smooth fades/blur. Full motion stays enabled regardless of OS
-  settings or old saved preferences. Do not add a motion toggle unless requested.
+- Preserve retro motion, including CRT window power-on/off, press feedback, phone
+  hover, and distinct encounter effects. Visible animations are always enabled at
+  the owner's request: do not add OS-preference or saved-setting overrides that
+  disable them. Keep final states, one-time entry guards, and animation-end cleanup.
+  Pause unseen work in background tabs and minimized windows, not visible effects.
+  Do not reintroduce an FX toggle. Native media animation is not controlled by CSS;
+  do not claim uploaded GIFs are paused by this policy.
 - Keep simulated deletion and takeover behavior visual only. Arrange multi-window
   scenes so their key animations and choices remain visible, not obscured.
 

@@ -74,6 +74,7 @@ const LOVE_INTRO_LINES = ['oh.', 'you found it.', 'i was not sure anyone would.'
 
 const ExperienceWindowContext = createContext({
   activeWindowId: '',
+  backgrounded: false,
   focusWindow: () => {},
   registerWindow: () => () => {},
   requestExit: () => {}
@@ -100,7 +101,7 @@ function revealMobileTerminal(panel) {
 }
 
 function DesktopTerminalWindow({ id, title, position, className = '', autoFocus = false, children }) {
-  const { activeWindowId, focusWindow, registerWindow, requestExit } = useContext(ExperienceWindowContext)
+  const { activeWindowId, backgrounded, focusWindow, registerWindow, requestExit } = useContext(ExperienceWindowContext)
   const [minimized, setMinimized] = useState(false)
   const tabRef = useRef(null)
   const panelRef = useRef(null)
@@ -148,9 +149,9 @@ function DesktopTerminalWindow({ id, title, position, className = '', autoFocus 
         <button
           ref={tabRef}
           type="button"
-          className={`taskbar-tab experience-taskbar-tab ${minimized ? 'is-minimized' : ''} ${activeWindowId === id && !minimized ? 'active' : ''}`.trim()}
+          className={`taskbar-tab experience-taskbar-tab ${minimized ? 'is-minimized' : ''} ${activeWindowId === id && !minimized && !backgrounded ? 'active' : ''}`.trim()}
           title={title}
-          aria-pressed={activeWindowId === id && !minimized}
+          aria-pressed={activeWindowId === id && !minimized && !backgrounded}
           onClick={() => {
             revealOnMountRef.current = minimized
             setMinimized(false)
@@ -879,7 +880,7 @@ function LoveExperience({ setHotlineMsg }) {
   )
 }
 
-function ExperienceLayer({ experience, onComplete, onSceneChange, onSystemIndicatorChange, setHotlineMsg, setPhoneVisible }) {
+function ExperienceLayer({ experience, backgrounded = false, onFocus, onComplete, onSceneChange, onSystemIndicatorChange, setHotlineMsg, setPhoneVisible }) {
   const [readyExperience, setReadyExperience] = useState(null)
   const [activeWindowId, setActiveWindowId] = useState('')
   const windowIdsRef = useRef(new Set())
@@ -903,6 +904,11 @@ function ExperienceLayer({ experience, onComplete, onSceneChange, onSystemIndica
     windowIdsRef.current.add(windowId)
     return () => windowIdsRef.current.delete(windowId)
   }, [])
+
+  const focusWindow = useCallback((windowId) => {
+    setActiveWindowId(windowId)
+    onFocus?.()
+  }, [onFocus])
 
   const requestExit = useCallback((originWindowId = '') => {
     if (closingRef.current) return
@@ -934,8 +940,8 @@ function ExperienceLayer({ experience, onComplete, onSceneChange, onSystemIndica
   if (readyExperience.key === 'love') experienceContent = <LoveExperience key={readyExperience.startedAt} {...shared} />
 
   return (
-    <ExperienceWindowContext.Provider value={{ activeWindowId, focusWindow: setActiveWindowId, registerWindow, requestExit }}>
-      <div className={`experience-workspace is-${readyExperience.key}`}>
+    <ExperienceWindowContext.Provider value={{ activeWindowId, backgrounded, focusWindow, registerWindow, requestExit }}>
+      <div className={`experience-workspace is-${readyExperience.key} ${backgrounded ? 'is-backgrounded-workspace' : ''}`} inert={backgrounded}>
         {experienceContent}
       </div>
     </ExperienceWindowContext.Provider>

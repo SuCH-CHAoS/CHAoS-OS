@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import useTypedLines from '../shared/useTypedLines'
 import { isTouchDevice } from '../shared/desktopInput'
+import { getShellCollectionCommand } from '../shared/shellCommands'
 import '../styles/shell-window.css'
 import {
   getProjectById,
@@ -33,6 +34,7 @@ const TypedLineList = memo(function TypedLineList({
       {lines.map((line, index) => (
         <div
           key={`${index}-${line}`}
+          hidden={typingState.activeLineIndex >= 0 && index > typingState.activeLineIndex}
           className={`${lineClassName} ${typingState.activeLineIndex === index ? 'is-typing' : ''}`.trim()}
         >
           {typingState.visibleLines[index]}
@@ -79,7 +81,7 @@ function ShellTerminalWindow({
   }, [])
 
   useEffect(() => {
-    setHotlineMsg?.('Shell ready. PROJECTS, NETWORKING, or HELP.')
+    setHotlineMsg?.('Shell ready. CYBERSECURITY, NETWORKING, or HELP. Press Enter to run a command.')
   }, [setHotlineMsg])
 
   useEffect(() => {
@@ -100,6 +102,14 @@ function ShellTerminalWindow({
   }, [])
 
   useEffect(scrollOutputToBottom, [history, view, scrollOutputToBottom])
+
+  useEffect(() => {
+    const output = outputRef.current
+    if (!output) return
+    const observer = new ResizeObserver(scrollOutputToBottom)
+    observer.observe(output)
+    return () => observer.disconnect()
+  }, [scrollOutputToBottom])
 
   useEffect(() => () => {
     clearTimeout(glitchTimerRef.current)
@@ -206,10 +216,11 @@ function ShellTerminalWindow({
       return
     }
 
-    if (lowerCommand === 'projects' || lowerCommand === 'networking') {
-      showCollection(lowerCommand)
+    const collectionKey = getShellCollectionCommand(lowerCommand)
+    if (collectionKey) {
+      showCollection(collectionKey)
       setHotlineMsg?.(
-        lowerCommand === 'projects'
+        collectionKey === 'projects'
           ? 'Shell projects loaded. Select by number.'
           : 'Networking projects loaded. Select by number.'
       )
@@ -255,7 +266,7 @@ function ShellTerminalWindow({
     }
 
     setView('terminal')
-    replaceOutput(['Unknown command.'])
+    replaceOutput([lowerCommand === 'projects' ? 'Use CYBERSECURITY to browse cybersecurity projects.' : 'Unknown command. Type HELP for commands.'])
     setHotlineMsg?.(`Unknown command: ${trimmed.toUpperCase()}`)
   }, [
     onClose,
@@ -357,10 +368,11 @@ function ShellTerminalWindow({
           autoComplete="off"
           autoCapitalize="none"
           autoCorrect="off"
-          enterKeyHint="send"
+          enterKeyHint="go"
           spellCheck="false"
+          aria-label="Shell command"
+          placeholder="Type a command, then Enter"
         />
-        <button type="submit" className="shell-window-submit">Run</button>
       </form>
     </div>
   )

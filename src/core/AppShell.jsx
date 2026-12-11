@@ -4,7 +4,10 @@ import ModeRouter from './ModeRouter'
 import HotlineDevice from './HotlineDevice'
 import BootScreen from './BootScreen'
 import BillCipherTakeover from '../experiences/BillCipherTakeover'
-import { updateWebsiteContent } from '../data/websiteContent'
+import websiteContent, { updateWebsiteContent } from '../data/websiteContent'
+import useWebsiteContentRevision from '../shared/useWebsiteContentRevision'
+import { getSitePreferences, sitePreferenceStyles } from '../shared/sitePreferences'
+import usePresentationPolicy from '../shared/usePresentationPolicy'
 import { loadRemoteWebsiteContent } from '../services/websiteContentRemote'
 
 const HOTLINE_ACTION_LOCK_MS = 4500
@@ -18,6 +21,9 @@ const EXPERIENCE_THEME_BY_SCENE = {
 }
 
 function AppShell() {
+  useWebsiteContentRevision()
+  const preferences = getSitePreferences(websiteContent)
+  usePresentationPolicy()
   const [activeMode, setActiveMode] = useState(null)
   const [modeOptions, setModeOptions] = useState(null)
   const [booted, setBooted] = useState(false)
@@ -57,8 +63,8 @@ function AppShell() {
   }, [])
 
   const publishIdleHotlineMessage = useCallback((message) => (
-    publishHotlineMessage(message, { idle: true, lockMs: 0 })
-  ), [publishHotlineMessage])
+    preferences.phoneChatter && publishHotlineMessage(message, { idle: true, lockMs: 0 })
+  ), [preferences.phoneChatter, publishHotlineMessage])
 
   useEffect(() => () => {
     duckroLaunchRef.current.request += 1
@@ -194,13 +200,13 @@ function AppShell() {
   ========================= */
 
   if (!booted) {
-    return <BootScreen onFinish={() => setBooted(true)} />
+    return <BootScreen preferences={preferences} onFinish={() => setBooted(true)} />
   }
 
   const DuckroComponent = duckroComponent
 
   return (
-    <div className={`app-shell ${activeExperience ? 'has-active-experience' : ''} ${billTakeover ? 'is-bill-takeover' : ''} ${duckroActive ? 'is-duckro' : ''}`.trim()}>
+    <div style={sitePreferenceStyles(preferences)} className={`app-shell ${activeExperience ? 'has-active-experience' : ''} ${billTakeover ? 'is-bill-takeover' : ''} ${duckroActive ? 'is-duckro' : ''}`.trim()}>
       {!activeMode && (
         <Desktop
           experience={activeExperience}
@@ -251,6 +257,7 @@ function AppShell() {
       {phoneVisible && (
         <HotlineDevice
           message={hotlineMsg}
+          desktop={!activeMode}
           onClick={handlePhoneClick}
         />
       )}

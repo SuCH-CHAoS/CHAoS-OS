@@ -5,6 +5,7 @@ import FallbackImage from '../components/FallbackImage'
 import { BillCipherWallpaper } from '../experiences/BillCipherTakeover'
 import DuckroDiscovery from '../experiences/duckro/DuckroDiscovery'
 import { KONAMI_SEQUENCE, isTouchDevice } from '../shared/desktopInput'
+import useDesktopViewport, { useCompactDesktop } from '../shared/useDesktopViewport'
 
 
 // WINDOWS
@@ -31,6 +32,7 @@ import volumeIcon from '../assets/tray/volume.png'
 import securityIcon from '../assets/tray/security.png'
 import diskIcon from '../assets/tray/disk.png'
 import websiteContent, { WEBSITE_CONTENT_UPDATED_EVENT } from '../data/websiteContent'
+import { getSitePreferences } from '../shared/sitePreferences'
 
 const ExperienceLayer = lazy(() => import('../experiences/ExperienceLayer'))
 
@@ -323,6 +325,10 @@ function Desktop({
 
   const [windows, setWindows] = useState([])
   const [activeWindow, setActiveWindow] = useState(null)
+  const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [desktopRevealed, setDesktopRevealed] = useState(false)
+  const compact = useCompactDesktop()
+  useDesktopViewport()
   const [billState, setBillState] = useState('hidden')
   const [billAnchor, setBillAnchor] = useState({ left: 0, bottom: DEFAULT_TASKBAR_HEIGHT })
   const [adminWindowComponent, setAdminWindowComponent] = useState(null)
@@ -333,6 +339,7 @@ function Desktop({
   const [, setContentVersion] = useState(0)
 
   const desktopContent = websiteContent.desktop
+  const preferences = getSitePreferences(websiteContent)
   const desktopIcons = desktopContent.icons.map((icon) => ({
     ...icon,
     icon: icon.iconPath || desktopIconAssetMap[icon.iconKey],
@@ -346,6 +353,8 @@ function Desktop({
   const chaosClickRef = useRef({ count: 0, last: 0 })
   const taskbarLabelRef = useRef(null)
   const taskbarTabsRef = useRef(null)
+  const taskbarRef = useRef(null)
+  const switcherRef = useRef(null)
   const billClickRef = useRef({ count: 0, last: 0 })
   const billClickResetRef = useRef(null)
   const billTimerRef = useRef(null)
@@ -365,6 +374,25 @@ function Desktop({
       taskbarTabsRef.current?.querySelector('.taskbar-tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
   }, [activeWindow])
+
+  useEffect(() => {
+    if (!switcherOpen) return
+    const dismiss = (event) => {
+      if (!taskbarRef.current?.contains(event.target)) setSwitcherOpen(false)
+    }
+    const onKey = (event) => {
+      if (event.key === 'Escape') {
+        setSwitcherOpen(false)
+        switcherRef.current?.focus()
+      }
+    }
+    document.addEventListener('pointerdown', dismiss)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('pointerdown', dismiss)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [switcherOpen])
 
   const scheduleAction = (callback, delay) => {
     const timer = setTimeout(() => {
@@ -399,17 +427,24 @@ function Desktop({
   ========================= */
 
   useEffect(() => {
-    const idleTimer = setInterval(() => {
-      if (document.hidden || chaosLock.current) return
+    if (!preferences.phoneChatter || adminDashboardOpen) return
+    let idleTimer
+    const tick = () => {
+      if (chaosLock.current) return
       const idleLine = desktopContent.idleLines[
         Math.floor(Math.random() * desktopContent.idleLines.length)
       ]
       const publishIdle = setIdleHotlineMsg ?? ((message) => setHotlineMsg(message, { idle: true }))
       publishIdle(idleLine)
-    }, 12000)
-
-    return () => clearInterval(idleTimer)
-  }, [desktopContent, setHotlineMsg, setIdleHotlineMsg])
+    }
+    const schedule = () => {
+      clearInterval(idleTimer)
+      if (!document.hidden) idleTimer = setInterval(tick, preferences.phoneIdleSeconds * 1000)
+    }
+    schedule()
+    document.addEventListener('visibilitychange', schedule)
+    return () => { clearInterval(idleTimer); document.removeEventListener('visibilitychange', schedule) }
+  }, [adminDashboardOpen, desktopContent, preferences.phoneChatter, preferences.phoneIdleSeconds, setHotlineMsg, setIdleHotlineMsg])
 
   /* =========================
      KONAMI CODE
@@ -609,6 +644,7 @@ function Desktop({
   ========================= */
 
   const openWindow = (windowConfig, openMessage) => {
+    setDesktopRevealed(false)
     const existingWindow = windows.find((window) => window.id === windowConfig.id)
 
     if (existingWindow) {
@@ -640,12 +676,10 @@ function Desktop({
 
   const closeWindow = (id, title) => {
     speak(`Closing ${title}.`)
-    setWindows((prev) => {
-      const nextWindows = prev.filter((window) => window.id !== id)
-      const nextActive = [...nextWindows].reverse().find((window) => !window.minimized)
-      setActiveWindow(nextActive?.id ?? null)
-      return nextWindows
-    })
+    setWindows((prev) => prev.filter((window) => window.id !== id))
+    setActiveWindow((current) => current === id
+      ? [...windows].reverse().find((window) => window.id !== id && !window.minimized)?.id ?? null
+      : current)
   }
 
   const minimizeWindow = (id) => {
@@ -653,10 +687,13 @@ function Desktop({
     setWindows(prev =>
       prev.map(w => w.id === id ? { ...w, minimized: true } : w)
     )
-    setActiveWindow(null)
+    setActiveWindow((current) => current === id
+      ? [...windows].reverse().find((window) => window.id !== id && !window.minimized)?.id ?? null
+      : current)
   }
 
   const restoreWindow = (id) => {
+    setDesktopRevealed(false)
     window.dispatchEvent(new CustomEvent(WINDOW_RESTORE_REQUEST_EVENT, { detail: { windowId: id } }))
     speak('Restoring window.')
     setWindows(prev =>
@@ -820,6 +857,11 @@ function Desktop({
     }))
   }, [])
 
+  const focusExperience = useCallback(() => {
+    setDesktopRevealed(false)
+    if (window.matchMedia('(max-width: 1024px)').matches) setActiveWindow(null)
+  }, [])
+
   const handleIconOpen = (icon) => {
     if (icon.kind === 'mode') {
       launchMode(icon.value)
@@ -903,7 +945,7 @@ function Desktop({
       <PantheonRealityEffect scene={experienceScene || desktopTheme} />
 
       {/* ICONS */}
-      <div className="desktop-icons">
+      <div className="desktop-icons" inert={compact && (activeWindow !== null || (Boolean(experience) && !desktopRevealed))}>
         {desktopIcons.map(icon => (
           <button
             type="button"
@@ -946,10 +988,12 @@ function Desktop({
           title={win.title}
           active={activeWindow === win.id}
           minimized={win.minimized}
-          windowClassName={win.windowClassName}
+          backgrounded={compact && activeWindow !== win.id && experienceScene !== 'wakeup-leaving'}
+          allowMaximize
+          windowClassName={`desktop-app-window ${win.windowClassName ?? ''}`}
           contentClassName={win.contentClassName}
           defaultPosition={win.defaultPosition}
-          onFocus={() => setActiveWindow(win.id)}
+          onFocus={() => { setDesktopRevealed(false); setActiveWindow(win.id) }}
           onMinimize={() => minimizeWindow(win.id)}
           onClose={() => closeWindow(win.id, win.title)}
         >
@@ -961,6 +1005,8 @@ function Desktop({
         <Suspense fallback={null}>
           <ExperienceLayer
             experience={experience}
+            backgrounded={compact && (activeWindow !== null || desktopRevealed) && experienceScene !== 'wakeup-leaving'}
+            onFocus={focusExperience}
             onComplete={onExperienceComplete}
             onSceneChange={onExperienceSceneChange}
             onSystemIndicatorChange={onSystemIndicatorChange}
@@ -987,7 +1033,7 @@ function Desktop({
       ) : null}
 
       {/* SYSTEM STATUS */}
-      <SystemPanel desktopContent={desktopContent} systemIndicator={systemIndicator} />
+      {!adminDashboardOpen && (preferences.showSystemStatus || systemIndicator) && <SystemPanel desktopContent={desktopContent} systemIndicator={systemIndicator} />}
       {systemIndicator && (
         <div className="mobile-system-signal" aria-live="polite">
           <i aria-hidden="true" />
@@ -1025,7 +1071,7 @@ function Desktop({
 
 
       {/* TASKBAR */}
-      <div className="taskbar">
+      <div ref={taskbarRef} className={`taskbar ${switcherOpen ? 'is-switching' : ''}`}>
         <div className="taskbar-left">
           <div
             className="taskbar-label-wrap"
@@ -1050,18 +1096,32 @@ function Desktop({
           <div className="taskbar-divider taskbar-label-divider" aria-hidden="true" />
           <div className="taskbar-mode">{desktopContent.modeLabel}: {mode}</div>
           <div className="taskbar-divider taskbar-mode-divider" aria-hidden="true" />
+          <button
+            ref={switcherRef}
+            type="button"
+            className="taskbar-switcher"
+            aria-label="Switch windows"
+            aria-expanded={switcherOpen}
+            aria-controls="desktop-window-tabs"
+            onClick={() => setSwitcherOpen((open) => !open)}
+          ><span aria-hidden="true" /></button>
 
-          <div ref={taskbarTabsRef} className="taskbar-tabs" aria-label="Open windows">
+          <div ref={taskbarTabsRef} id="desktop-window-tabs" className="taskbar-tabs" aria-label="Open windows" onClick={(event) => {
+            if (event.target.closest('button')) setSwitcherOpen(false)
+          }}>
+            <button type="button" className="taskbar-desktop-button" onClick={() => { setActiveWindow(null); setDesktopRevealed(true) }}>Show desktop</button>
             {windows.map(win => (
               <button
                 type="button"
                 key={win.id}
                 className={`taskbar-tab ${activeWindow === win.id ? 'active' : ''}`}
                 title={win.title}
+                aria-label={win.title}
                 aria-pressed={activeWindow === win.id && !win.minimized}
                 onClick={() => restoreWindow(win.id)}
               >
-                {win.title}
+                <img src={desktopIconAssetMap[win.type.startsWith('applications') ? 'applications' : win.type.startsWith('shell') ? 'shell' : win.type]} alt="" />
+                <span>{win.title}</span>
               </button>
             ))}
           </div>

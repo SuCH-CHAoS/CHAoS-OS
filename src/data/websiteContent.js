@@ -1,4 +1,5 @@
 import seedContent from './websiteContent.json'
+import { normalizeTerminalEggContent } from '../shared/terminalEggContent.js'
 
 export const WEBSITE_CONTENT_UPDATED_EVENT = 'chaos-website-content-updated'
 
@@ -56,7 +57,7 @@ function syncObjectTarget(target, source) {
   })
 }
 
-const websiteContent = cloneJsonValue(seedContent)
+const websiteContent = cloneJsonValue(normalizeTerminalEggContent(seedContent))
 let contentRevision = 0
 
 export function getWebsiteContentRevision() {
@@ -72,7 +73,7 @@ export function updateWebsiteContent(nextContent) {
     throw new Error('Website content must be a JSON object.')
   }
 
-  syncObjectTarget(websiteContent, nextContent)
+  syncObjectTarget(websiteContent, normalizeTerminalEggContent(nextContent))
   contentRevision += 1
 
   if (typeof window !== 'undefined') {

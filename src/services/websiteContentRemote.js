@@ -7,6 +7,7 @@ import {
   hasWebsiteContentShape
 } from '../shared/websiteContentContract.js'
 import { AdminApiError, requestAdminApi } from './adminApi.js'
+import { normalizeTerminalEggContent } from '../shared/terminalEggContent.js'
 
 export { hasWebsiteContentShape } from '../shared/websiteContentContract.js'
 
@@ -58,7 +59,7 @@ export async function loadRemoteWebsiteContent({ signal } = {}) {
 
   return {
     ok: true,
-    content: payload.content,
+    content: normalizeTerminalEggContent(payload.content),
     updatedAt: payload.updatedAt
   }
 }
@@ -91,7 +92,7 @@ export async function loadAdminWebsiteContent({ signal } = {}) {
   if (payload.content !== null && !hasWebsiteContentShape(payload.content)) {
     throw new AdminApiError('Saved content is incomplete. Repair or restore the D1 record before editing; no fallback content has been published.')
   }
-  return payload
+  return { ...payload, content: normalizeTerminalEggContent(payload.content) }
 }
 
 export async function uploadWebsiteAsset(file, folder = 'website', { signal, token } = {}) {

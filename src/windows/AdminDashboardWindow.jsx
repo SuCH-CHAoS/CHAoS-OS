@@ -29,6 +29,7 @@ import {
   deepJsonEqual,
   formatJson,
   getValueAtPath,
+  getDirtyContentRoots,
   setValueAtPath
 } from './admin/editorUtils'
 import { hasStructuredSectionShape, supportsStructuredSection } from './admin/structuredSections'
@@ -56,6 +57,11 @@ const ADMIN_SECTION_GROUPS = [
     id: 'workspace',
     label: 'Core',
     items: [
+      {
+        id: 'preferences', label: 'Display & Startup', path: ['desktop', 'preferences'],
+        pathLabel: 'desktop.preferences', structured: true,
+        description: 'Wallpaper, retro colors and fonts, startup text, and idle phone messages.'
+      },
       {
         id: 'desktop',
         label: 'Desktop',
@@ -113,7 +119,8 @@ const ADMIN_SECTION_GROUPS = [
         label: 'Shell Root',
         path: ['shell'],
         pathLabel: 'shell',
-        description: 'Terminal boot text, project collections, and hidden protocols.'
+        description: 'Terminal welcome, help, status text, collection labels and channel copy.',
+        structured: true
       },
       {
         id: 'shell-projects',
@@ -136,14 +143,16 @@ const ADMIN_SECTION_GROUPS = [
         label: 'Terminal Easter Eggs',
         path: ['shell', 'terminalEasterEggs'],
         pathLabel: 'shell.terminalEasterEggs',
-        description: 'Hidden terminal reaction blocks and phone responses.'
+        description: 'Hidden terminal reaction blocks and phone responses.',
+        structured: true
       },
       {
         id: 'shell-aliases',
         label: 'Egg Aliases',
         path: ['shell', 'easterEggAliases'],
         pathLabel: 'shell.easterEggAliases',
-        description: 'Command aliases that map typed phrases to terminal easter eggs.'
+        description: 'Command aliases that map typed phrases to terminal easter eggs.',
+        structured: true
       }
     ]
   },
@@ -156,7 +165,8 @@ const ADMIN_SECTION_GROUPS = [
         label: 'Arcade Root',
         path: ['arcade'],
         pathLabel: 'arcade',
-        description: 'Arcade-mode zone labels, marquee text, hotline chatter, and controls.'
+        description: 'Arcade-mode zone labels, marquee text, hotline chatter, and controls.',
+        structured: true
       },
       {
         id: 'arcade-projects',
@@ -187,11 +197,17 @@ const ADMIN_SECTIONS = ADMIN_SECTION_GROUPS.flatMap((group) => group.items)
 
 function AdminSectionTree({
   activeSectionId,
-  onSelectSection
+  onSelectSection,
+  filter,
+  dirtyRoots
 }) {
+  const groups = ADMIN_SECTION_GROUPS.map(group => ({ ...group, items: group.items.filter(section =>
+    `${group.label} ${section.label} ${section.description}`.toLowerCase().includes(filter.trim().toLowerCase())
+  ) })).filter(group => group.items.length)
   return (
-    <div className="admin-section-tree" role="tree" aria-label="Dashboard sections">
-      {ADMIN_SECTION_GROUPS.map((group) => (
+    <nav className="admin-section-tree" aria-label="Dashboard sections">
+      {!groups.length && <p className="admin-field-hint">No matching sections.</p>}
+      {groups.map((group) => (
         <section key={group.id} className="admin-section-group">
           <div className="admin-section-group-label">{group.label}</div>
           <div className="admin-section-group-items">
@@ -201,17 +217,16 @@ function AdminSectionTree({
                 type="button"
                 className={`admin-section-row ${activeSectionId === section.id ? 'is-selected' : ''}`.trim()}
                 onClick={() => onSelectSection(section.id)}
-                role="treeitem"
-                aria-selected={activeSectionId === section.id}
+                aria-current={activeSectionId === section.id ? 'page' : undefined}
               >
-                <span className="admin-section-row-label">{section.label}</span>
+                <span className="admin-section-row-label">{section.label}{dirtyRoots.includes(section.path[0]) ? ' *' : ''}</span>
                 <span className="admin-section-row-path">{section.pathLabel}</span>
               </button>
             ))}
           </div>
         </section>
       ))}
-    </div>
+    </nav>
   )
 }
 
@@ -223,15 +238,14 @@ function createBackupFilename() {
 function AdminHomePanel({
   isDirty,
   status,
-  busy,
-  saveBlocked,
   storageLabel,
-  onSelectSection,
-  onReload,
-  onSave,
-  onDownloadBackup
+  onSelectSection
 }) {
   const quickActions = [
+    {
+      id: 'preferences', title: 'Display & Startup', label: 'Desktop properties',
+      description: 'Wallpaper, classic colors and fonts, startup text, and idle phone messages.'
+    },
     {
       id: 'applications-projects',
       title: 'Application Projects',
@@ -286,7 +300,7 @@ function AdminHomePanel({
     <div className="admin-home-surface">
       <section className="admin-home-hero">
         <div>
-          <div className="admin-home-kicker">CLOUDFLARE CONTROL PANEL</div>
+          <div className="admin-home-kicker">CHAoS OS CONTROL PANEL</div>
           <h2>Choose what you want to edit.</h2>
           <p>
             Start with a card below, change fields in the structured editor, then press Save All.
@@ -299,24 +313,6 @@ function AdminHomePanel({
             {isDirty ? 'Pending edits' : 'Synced'}
           </span>
           <span>{status}</span>
-        </div>
-      </section>
-
-      <section className="admin-home-steps" aria-label="Dashboard steps">
-        <div className="admin-home-step">
-          <span>1</span>
-          <strong>Pick Section</strong>
-          <p>Use a quick card or the left section list.</p>
-        </div>
-        <div className="admin-home-step">
-          <span>2</span>
-          <strong>Edit Fields</strong>
-          <p>Structured controls are preferred. JSON is the fallback.</p>
-        </div>
-        <div className="admin-home-step">
-          <span>3</span>
-          <strong>Save All</strong>
-          <p>Writes changes to the active content source.</p>
         </div>
       </section>
 
@@ -338,32 +334,6 @@ function AdminHomePanel({
       <section className="admin-home-footer">
         <div className="admin-home-note">
           Save writes to <strong>{storageLabel}</strong>.
-        </div>
-        <div className="admin-inline-actions">
-          <button
-            type="button"
-            className="admin-toolbar-button"
-            onClick={onDownloadBackup}
-            disabled={busy}
-          >
-            Download Backup
-          </button>
-          <button
-            type="button"
-            className="admin-toolbar-button"
-            onClick={onReload}
-            disabled={busy}
-          >
-            Reload Content
-          </button>
-          <button
-            type="button"
-            className="admin-toolbar-button is-primary"
-            onClick={onSave}
-            disabled={saveBlocked}
-          >
-            Save All
-          </button>
         </div>
       </section>
     </div>
@@ -449,6 +419,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   const [savedContent, setSavedContent] = useState(() => createWebsiteContentSnapshot())
   const [draftContent, setDraftContent] = useState(() => createWebsiteContentSnapshot())
   const [activeSectionId, setActiveSectionId] = useState('dashboard-home')
+  const [sectionFilter, setSectionFilter] = useState('')
   const [rawDrafts, setRawDrafts] = useState({})
   const [editorModes, setEditorModes] = useState({})
   const [status, setStatus] = useState(remoteStatus.configured
@@ -480,8 +451,8 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   const activeSectionValue = getValueAtPath(draftContent, activeSection.path)
   const savedSectionValue = getValueAtPath(savedContent, activeSection.path)
   const serializedSectionValue = useMemo(
-    () => formatJson(activeSectionValue),
-    [activeSectionValue]
+    () => activeEditorMode === 'json' ? formatJson(activeSectionValue ?? {}) : '',
+    [activeEditorMode, activeSectionValue]
   )
 
   const editorValue = rawDrafts[activeSection.id] ?? serializedSectionValue
@@ -489,10 +460,8 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
     () => !deepJsonEqual(activeSectionValue, savedSectionValue),
     [activeSectionValue, savedSectionValue]
   )
-  const contentDirty = useMemo(
-    () => !deepJsonEqual(draftContent, savedContent),
-    [draftContent, savedContent]
-  )
+  const dirtyRoots = useMemo(() => getDirtyContentRoots(draftContent, savedContent), [draftContent, savedContent])
+  const contentDirty = dirtyRoots.length > 0
   const activeSectionDirty = rawDrafts[activeSection.id] !== undefined
     || sectionContentDirty
   const isDirty = contentDirty || Object.keys(rawDrafts).length > 0
@@ -741,6 +710,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
   }
 
   const handleResetSection = () => {
+    if (working || !window.confirm(`Discard pending changes in ${activeSection.label} and restore the last saved copy?`)) return
     setRawDrafts((prev) => {
       const nextRawDrafts = { ...prev }
       delete nextRawDrafts[activeSection.id]
@@ -821,10 +791,11 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
       })
 
       if (!hasWebsiteContentShape(nextContent)) throw new Error('Disk content is incomplete. Your draft is kept.')
-      setSavedContent(nextContent)
-      setDraftContent(nextContent)
-      setRawDrafts({})
       updateWebsiteContent(nextContent)
+      const snapshot = createWebsiteContentSnapshot()
+      setSavedContent(snapshot)
+      setDraftContent(snapshot)
+      setRawDrafts({})
       setStatus('Disk copy loaded.')
       setHotlineMsg?.('Control desk refreshed from disk.')
     } catch (error) {
@@ -964,9 +935,15 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
             <span className="admin-pane-caption">{ADMIN_SECTIONS.length} targets</span>
           </div>
           <div className="admin-sidebar-surface">
+            <label className="admin-field admin-section-search">
+              <span className="admin-field-label">Find a section</span>
+              <input className="admin-field-input" type="search" value={sectionFilter} onChange={event => setSectionFilter(event.target.value)} placeholder="Wallpaper, phone, projects..." />
+            </label>
             <AdminSectionTree
               activeSectionId={activeSection.id}
               onSelectSection={handleSelectSection}
+              filter={sectionFilter}
+              dirtyRoots={dirtyRoots}
             />
           </div>
         </aside>
@@ -981,7 +958,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
             </span>
           </div>
 
-          <div className="admin-editor-surface" inert={working && !needsLogin} aria-busy={working}>
+          <div key={activeSection.id} className="admin-editor-surface" inert={working && !needsLogin} aria-busy={working}>
             {needsLogin ? (
               <AdminLoginPanel
                 local={!remoteStatus.configured}
@@ -1008,22 +985,14 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
               <AdminHomePanel
                 isDirty={isDirty}
                 status={status}
-                busy={working}
-                saveBlocked={saveBlocked}
                 storageLabel={storageLabel}
                 onSelectSection={handleSelectSection}
-                onReload={reloadContent}
-                onSave={saveSection}
-                onDownloadBackup={downloadBackup}
               />
             ) : (
               <>
                 <div className="admin-editor-notice" role="status" aria-live="polite">{uploadCount > 0 ? 'Uploading file. Wait for it to finish before saving or switching sections.' : status}</div>
                 <div className="admin-editor-meta">
                   <div className="admin-editor-copy">{activeSection.description}</div>
-                  <div className="admin-editor-hint">
-                    Step 1: edit this section. Step 2: press Save All. Use Raw JSON only if the structured controls do not expose what you need.
-                  </div>
                 </div>
 
                 <div className="admin-editor-actions">
@@ -1065,38 +1034,6 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
                   >
                     Home
                   </button>
-                  <button
-                    type="button"
-                    className="admin-toolbar-button"
-                    onClick={handleResetSection}
-                    disabled={busy || !activeSectionDirty}
-                  >
-                    Reset Section
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-toolbar-button"
-                    onClick={downloadBackup}
-                    disabled={busy}
-                  >
-                    Download Backup
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-toolbar-button"
-                    onClick={reloadContent}
-                    disabled={busy}
-                  >
-                    Reload Content
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-toolbar-button is-primary"
-                    onClick={saveSection}
-                    disabled={saveBlocked}
-                  >
-                    Save All
-                  </button>
                 </div>
 
                 {activeEditorMode === 'structured' ? (
@@ -1116,6 +1053,7 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
                   />
                 ) : (
                   <textarea
+                    aria-label={`${activeSection.label} JSON`}
                     className="admin-editor-textarea"
                     value={editorValue}
                     onChange={handleDraftChange}
@@ -1127,6 +1065,18 @@ function AdminDashboardWindow({ adminToken, setHotlineMsg, onClose }) {
           </div>
         </section>
       </div>
+
+      {!needsLogin && (
+        <div className="admin-save-strip">
+          <div className="admin-draft-summary" role="status">{isDirty ? `Pending edits: ${dirtyRoots.join(', ') || 'raw JSON'}` : 'No pending edits'}{uploadCount > 0 ? ' / Upload in progress' : ''}</div>
+          <div className="admin-save-actions">
+            <button type="button" className="admin-toolbar-button" onClick={downloadBackup} disabled={working}>Download Backup</button>
+            <button type="button" className="admin-toolbar-button" onClick={reloadContent} disabled={working}>Reload Content</button>
+            {!isHomeSection && <button type="button" className="admin-toolbar-button" onClick={handleResetSection} disabled={working || !activeSectionDirty}>Reset Section</button>}
+            <button type="button" className="admin-toolbar-button is-primary" onClick={saveSection} disabled={saveBlocked}>{busy ? 'Please wait...' : 'Save All'}</button>
+          </div>
+        </div>
+      )}
 
       <div className="admin-dashboard-status">
         <span>{activeSection.pathLabel}</span>
